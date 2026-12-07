@@ -36,7 +36,9 @@ h1,h2,h3{margin:0}
 #s-disc .panel{max-width:620px;margin:auto;display:flex;flex-direction:column;gap:10px}
 #s-disc p{margin:0;line-height:1.55;font-size:14px}
 /* lobby */
-#s-lobby{flex-direction:row;align-items:stretch}
+#s-lobby{align-items:center;justify-content:center}
+.lob{display:flex;flex-direction:column;gap:16px;align-items:center}
+.lob .title{font-size:40px}
 #s-lobby .left{flex:1.1;display:flex;flex-direction:column;justify-content:center;gap:12px;min-width:0}
 #s-lobby .right{flex:1;display:flex;flex-direction:column;gap:8px;justify-content:center;min-width:0;overflow:auto}
 .opt{display:flex;gap:6px;flex-wrap:wrap}
@@ -88,15 +90,15 @@ th{color:var(--mut);font-weight:700}
 #joy{position:fixed;left:0;top:0;width:52%;height:100%;pointer-events:auto;touch-action:none}
 #joyBase{position:fixed;width:116px;height:116px;margin:-58px 0 0 -58px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.06);display:none;pointer-events:none}
 #joyKnob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.55)}
-#joyHint{position:fixed;left:max(22px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));font-size:12px;color:rgba(255,255,255,.55);pointer-events:none}
+#joyHint{position:fixed;left:max(40px,env(safe-area-inset-left));bottom:max(30px,env(safe-area-inset-bottom));font-size:34px;opacity:.35;pointer-events:none}
 .cb{position:fixed;pointer-events:auto;touch-action:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;text-align:center;line-height:1.1;box-shadow:0 4px 14px rgba(0,0,0,.35)}
-#btnA{width:96px;height:96px;right:max(22px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));background:radial-gradient(circle at 35% 30%,#ffe680,#f5b400);color:#2a1d00;font-size:18px;border:3px solid rgba(255,255,255,.7)}
+#btnA{width:96px;height:96px;font-size:40px!important;right:max(22px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));background:radial-gradient(circle at 35% 30%,#ffe680,#f5b400);color:#2a1d00;border:3px solid rgba(255,255,255,.7)}
 #btnA.hot{animation:pulse .5s ease-in-out infinite alternate}
 @keyframes pulse{to{transform:scale(1.08);box-shadow:0 0 0 8px rgba(255,210,63,.3)}}
-#btnB{width:66px;height:66px;right:calc(max(22px,env(safe-area-inset-right)) + 104px);bottom:max(14px,env(safe-area-inset-bottom));background:rgba(40,60,110,.9);color:#fff;font-size:13px;border:2px solid rgba(255,255,255,.4)}
+#btnB{width:66px;height:66px;right:calc(max(22px,env(safe-area-inset-right)) + 104px);bottom:max(14px,env(safe-area-inset-bottom));background:rgba(40,60,110,.9);color:#fff;font-size:28px;border:2px solid rgba(255,255,255,.4)}
 #btnB.off{opacity:.35}
 #setC{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 106px);display:flex;flex-direction:column;gap:6px;pointer-events:auto;align-items:flex-end}
-#setC button{background:rgba(20,32,70,.95);border:2px solid rgba(255,255,255,.35);border-radius:12px;padding:7px 12px;font-size:13px;font-weight:800;text-align:right;min-width:150px}
+#setC button{background:rgba(20,32,70,.95);border:2px solid rgba(255,255,255,.35);border-radius:12px;padding:6px 12px;font-size:15px;font-weight:900;text-align:right;min-width:110px}
 #setC button.on{background:var(--gold);color:#1a1300;border-color:#fff}
 #setC button small{display:block;font-size:11px;opacity:.75;font-weight:700}
 #topBtns{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));display:flex;gap:6px;pointer-events:auto}
@@ -115,57 +117,46 @@ th{color:var(--mut);font-weight:700}
 <div id="ctl">
   <div id="joy"></div>
   <div id="joyBase"><div id="joyKnob"></div></div>
-  <div id="joyHint">왼쪽을 누르고 끌어서 이동</div>
+  <div id="joyHint">🕹️</div>
   <div id="setC"></div>
-  <button class="cb" id="btnB">토스<br>요청</button>
-  <button class="cb" id="btnA">점프</button>
+  <button class="cb" id="btnB" aria-label="보조">🙋</button>
+  <button class="cb" id="btnA" aria-label="액션">⤒</button>
   <div id="topBtns"><button id="bMute" aria-label="소리">♪</button><button id="bPause" aria-label="일시정지">Ⅱ</button></div>
 </div>
 
 <section class="scr on" id="s-disc">
   <div class="panel">
     <div class="title">3on3 <b>배구</b> <span class="chip" style="vertical-align:middle">DEMO</span></div>
-    <p><b>비공식 데모입니다.</b> 이 게임은 한국배구연맹(KOVO), V-리그 구단, 선수 본인과 어떤 제휴나 라이선스 계약도 맺지 않았습니다.</p>
-    <p class="mut">선수 이름은 "시즌별 선수 카드" 아이디어를 보여주기 위해서만 썼고, 모든 능력치는 실제 기록과 무관한 가상의 수치입니다.</p>
-    <div class="row"><span class="grow mut small">가로 화면 · 엄지 두 개로 플레이</span><button class="btn pri big" id="bDisc">확인하고 시작</button></div>
+    <p class="mut">비공식 데모 · KOVO·구단·선수와 제휴 없음 · 능력치는 가상</p>
+    <div class="row" style="justify-content:flex-end"><button class="btn pri big" id="bDisc">확인</button></div>
   </div>
 </section>
 
 <section class="scr" id="s-lobby">
-  <div class="left">
-    <div><div class="title">3on3 <b>배구</b></div><div class="mut small">한 사람이 선수 한 명 · 3대3 약식 배구 · 비공식 데모</div></div>
-    <button class="btn pri big" id="bRandom">랜덤 매칭</button>
-    <button class="btn big" id="bParty">파티 플레이 <span class="mut small">친구와 팀 꾸리기</span></button>
-  </div>
-  <div class="right">
-    <div class="panel">
-      <div class="small mut" style="margin-bottom:6px">경기 방식</div>
-      <div class="opt" id="optRule"><button data-v="full">정식 · 5세트 3선승 · 25점</button><button data-v="quick">빠른 경기 · 1세트 15점</button></div>
-      <div class="small mut" style="margin:10px 0 6px">조작</div>
-      <div class="small" style="line-height:1.6">왼손 <b>조이스틱</b>: 이동 · 오른손 <b>큰 버튼</b>: 상황에 따라 리시브·점프(스파이크)·블록·서브<br>노란 원 = 내가 받을 공 · 점선 원 = 내 포지션 추천 위치<br>PC: 방향키/WASD 이동, Space 액션, K 보조, 1~4 토스 선택</div>
-    </div>
-    <div class="row"><button class="btn" id="bFull">전체 화면</button><span class="mut small grow">모바일은 전체 화면에서 가로 고정이 잘 돼요</span></div>
+  <div class="lob">
+    <div class="title">3on3 <b>배구</b></div>
+    <div class="row"><button class="btn pri big" id="bRandom">🎲 랜덤 매칭</button><button class="btn big" id="bParty">👥 파티</button></div>
+    <div class="row"><div class="opt" id="optRule"><button data-v="full" title="5세트 3선승 · 25점(5세트 15점)">🏆 정식</button><button data-v="quick" title="1세트 15점">⚡ 빠른</button></div><button class="btn" id="bFull" aria-label="전체 화면">⛶</button></div>
   </div>
 </section>
 
 <section class="scr" id="s-cards">
-  <div class="hdr"><button class="btn" id="bCardsBack">←</button><h2 id="cardsTitle">내 선수 고르기</h2><span class="grow"></span>
-    <div class="filters" id="flt"><button data-f="ALL" class="on">전체</button><button data-f="OH">OH</button><button data-f="MB">MB</button><button data-f="S">S</button></div></div>
+  <div class="hdr"><button class="btn" id="bCardsBack" aria-label="뒤로">←</button><span class="grow"></span>
+    <div class="filters" id="flt"><button data-f="ALL" class="on">ALL</button><button data-f="OH">OH</button><button data-f="MB">MB</button><button data-f="S">S</button></div></div>
   <div class="cards" id="cardList"></div>
-  <div class="foot"><div class="row" id="slots"></div><span class="grow mut small" id="cardsInfo"></span><button class="btn pri big" id="bCardsOk" disabled>다음</button></div>
+  <div class="foot"><div class="row" id="slots"></div><span class="grow mut small" id="cardsInfo"></span><button class="btn pri big" id="bCardsOk" disabled aria-label="다음">▶</button></div>
 </section>
 
 <section class="scr" id="s-match">
-  <div class="hdr"><h2 id="matchTitle">매칭 중</h2><div class="spin" id="matchSpin"></div><span class="grow"></span><button class="btn" id="bMatchCancel">취소</button></div>
+  <div class="hdr"><div class="spin" id="matchSpin"></div><span class="grow"></span><button class="btn" id="bMatchCancel" aria-label="취소">✕</button></div>
   <div class="vs" id="matchVs"></div>
-  <div class="foot"><span class="grow mut small" id="matchInfo"></span><button class="btn pri big" id="bStart" style="visibility:hidden">경기 시작</button></div>
+  <div class="foot"><span class="grow"></span><button class="btn pri big" id="bStart" style="visibility:hidden">▶ 시작</button></div>
 </section>
 
 <section class="scr dim" id="s-pause">
-  <div class="panel" style="margin:auto;display:flex;flex-direction:column;gap:10px;min-width:260px">
-    <h2>일시정지</h2>
-    <button class="btn pri big" id="bResume">계속하기</button>
-    <button class="btn" id="bQuit">로비로 나가기</button>
+  <div class="panel" style="margin:auto;display:flex;gap:12px">
+    <button class="btn pri big" id="bResume" aria-label="계속">▶</button>
+    <button class="btn big" id="bQuit" aria-label="로비">🏠</button>
   </div>
 </section>
 
@@ -173,7 +164,7 @@ th{color:var(--mut);font-weight:700}
   <div class="panel" id="resultBox"></div>
 </section>
 
-<div id="rot"><div class="ph"></div><div><b>휴대폰을 가로로 돌려 주세요</b><div class="mut small" style="margin-top:6px">이 데모는 가로 화면용이에요</div></div><button class="btn" id="bRotSkip">세로로 계속</button></div>
+<div id="rot"><div class="ph"></div><b>가로로 돌려 주세요</b><button class="btn" id="bRotSkip">그냥 하기</button></div>
 <pre id="testout"></pre>
 
 <script>
@@ -250,7 +241,7 @@ function newMatch(myCards,oppCards,myNicks,oppNicks,rule){
   oppCards.forEach((c,i)=>players.push(mkPlayer(c,1,i,false,oppNicks[i])));
   const first=R()<0.5?0:1;
   G={time:0,phase:'setup',phaseT:0,players,tp:[players.slice(0,3),players.slice(3)],human:players[0],
-    teams:[{name:'우리 팀',pts:0,sets:0,hist:[]},{name:'상대 팀',pts:0,sets:0,hist:[]}],
+    teams:[{name:'우리',pts:0,sets:0,hist:[]},{name:'상대',pts:0,sets:0,hist:[]}],
     set:1,rule:RULES[rule]||RULES.full,ruleKey:rule,firstServe:first,serveTeam:first,turn:[first===0?0:-1,first===1?0:-1],server:null,
     ball:{x:0,y:0,z:1,vx:0,vy:0,vz:0,live:false},plan:null,landPred:null,touches:[0,0],lastToucher:null,lastTouchTeam:first,
     rally:null,rallyT:0,humanPress:-9,humanCall:-9,setOptions:null,setChoice:null,serveCharge:-1,
@@ -398,7 +389,7 @@ function resolvePlan(){
     const pt=predict(1.9); if(!pt||sideOf(pt.x)!==pl.team) return;
     const fake={x:pt.x,y:pt.y}; const r=chooseResponder(pl.team,fake,'free',excl);
     if(r) G.plan={team:pl.team,kind:'free',tAbs:G.time+pt.t,t0:G.time,pt:{x:pt.x,y:pt.y,z:1.9},resp:r,out:false,inSpeed:6,sq:0.5,aiJ:0};
-    if(ctrl(pl.resp)) popText(pl.resp,'점프 놓침','#ff8a8a');
+    if(ctrl(pl.resp)) popText(pl.resp,'MISS','#ff8a8a');
   }
 }
 function timingBonus(p,pl){
@@ -424,10 +415,10 @@ function pass(p,pl,bonus){
   pose(p,'bump',0.4); sfx('bump');
   if(pl.kind==='dig'&&pl.inSpeed>13){
     const pDig=clamp(0.3+p.card.rcv/100*0.5-(pl.inSpeed-14)/22-off*0.3+bonus*1.2,0.06,0.88);
-    if(R()>pDig){ const tw=W2(t,rnd(5,13),R()<0.5?rnd(-3.5,0):rnd(9,12.5)); launchTo(ballPos(),tw.x,tw.y,BR,rnd(0.6,1.0)); popText(p,'디그 실패','#ff8a8a'); planNext('shank',p); return; }
+    if(R()>pDig){ const tw=W2(t,rnd(5,13),R()<0.5?rnd(-3.5,0):rnd(9,12.5)); launchTo(ballPos(),tw.x,tw.y,BR,rnd(0.6,1.0)); popText(p,'MISS','#ff8a8a'); planNext('shank',p); return; }
   }
   if(pl.kind==='dig') p.st.dig++;
-  if(q<0.08){ const tw=W2(t,rnd(4,12),R()<0.5?rnd(-3,0.3):rnd(8.7,12)); launchTo(ballPos(),tw.x,tw.y,BR,1.1); popText(p,'리시브 실패','#ff8a8a'); planNext('shank',p); return; }
+  if(q<0.08){ const tw=W2(t,rnd(4,12),R()<0.5?rnd(-3,0.3):rnd(8.7,12)); launchTo(ballPos(),tw.x,tw.y,BR,1.1); popText(p,'MISS','#ff8a8a'); planNext('shank',p); return; }
   const sp=setPoint(t), a=R()*Math.PI*2, er=(1-q)*2.6;
   const tw=W2(t,clamp(sp.u+Math.abs(Math.cos(a))*er,0.5,8.5),clamp(sp.v+Math.sin(a)*er*1.2,-0.4,9.4));
   launchTo(ballPos(),tw.x,tw.y,2.3,1.05+(1-q)*0.35);
@@ -520,7 +511,7 @@ function tipBall(p,isDump){
   for(let i=0;i<6;i++){ const w=W2(o,rnd(1.2,3.2),rnd(0.8,8.2)); let md=9; for(const q of G.tp[o]) md=Math.min(md,Math.hypot(q.x-w.x,q.y-w.y)); if(md>bs){bs=md;best=w;} }
   const from=ballPos(); const T=solveOver(from,best.x,BR,0.75,2.2,0.12);
   launchTo(from,best.x,best.y,BR,T); pose(p,isDump?'set':'spike',0.35); sfx('set');
-  if(isDump) popText(p,'2단 페인트','#fff');
+  if(isDump) popText(p,'페인트','#fff');
   G.rally.offense={type:'tip',by:p,setter:isDump?null:G.rally.setter};
   planNext('tip',p);
 }
@@ -555,7 +546,7 @@ function resolveBlock(att,power){
     const tl=W2(d,rnd(2.5,7.5),clamp(L2(d,0,yc).v+rnd(-2,2),-0.5,9.5));
     launchTo(from,tl.x,tl.y,BR,rnd(0.9,1.2));
     G.touches[d]=0; G.lastTouchTeam=d; G.lastToucher=null; sfx('block');
-    popText(best,'유효 블로킹','#9fe6ff');
+    popText(best,'터치','#9fe6ff');
     planNext('btouch',best); return true;
   }
   return false;
@@ -572,7 +563,7 @@ function doServe(power,auto){
     const depth=3+power*5.4+(power>0.93?rnd(0.6,2.2):0);
     tg=W2(o,depth,4.5); tg.y=clamp(4.5+input.jy*4.0,-0.5,9.5);
     speed=11.5+power*8+s.card.srv/100*2.5;
-    if(auto) popText(s,'8초 초과 · 자동 서브','#ff8a8a');
+    if(auto) popText(s,'8초','#ff8a8a');
   } else {
     const rc=G.tp[o].filter(q=>q.role!=='S'||G.tp[o].every(z=>z.role==='S'));
     const weak=rc.sort((a,b)=>a.card.rcv-b.card.rcv)[0];
@@ -648,8 +639,7 @@ function pointTo(w,reason,credit,off){
   G.log.rallies++; G.log.reasons[reason]=(G.log.reasons[reason]||0)+1; G.log.contacts+=G.rally.contacts;
   G.log.touchHist[G.rally.contacts]=(G.log.touchHist[G.rally.contacts]||0)+1;
   G.log.maxRally=Math.max(G.log.maxRally,G.rally.contacts); G.log.maxRallyT=Math.max(G.log.maxRallyT,G.rallyT);
-  const who=credit?`${credit.card.label}`:'';
-  G.msg={title:reason,sub:(w===0?'우리 팀 득점':'상대 팀 득점')+(who?' · '+who:''),t:1.8,col:w===0?TEAMCOL[0][0]:TEAMCOL[1][0]};
+  G.msg={title:reason,t:1.8,col:w===0?TEAMCOL[0][0]:TEAMCOL[1][0]};
   if(off&&off.type==='spike'&&off.setter&&credit){ G.cutin={a:off.setter,b:credit,t:2.0,team:w}; G.phaseT=2.3; G.flash=0.25; }
   sfx('whistle'); if(w===0) sfx('cheer');
   if(G.serveTeam!==w){ G.serveTeam=w; G.turn[w]++; }
@@ -665,7 +655,7 @@ function afterDead(){
     const needSets=Math.ceil(G.rule.bestOf/2);
     if(G.teams[w].sets>=needSets){ G.phase='matchEnd'; G.winner=w; sfx('whistle'); if(!AUTOTEST) setTimeout(showResult,900); return; }
     G.phase='setEnd'; G.phaseT=2.8;
-    G.msg={title:`${G.set}세트 종료`,sub:`${G.teams[0].hist[G.set-1]} : ${G.teams[1].hist[G.set-1]} · ${w===0?'우리 팀':'상대 팀'} 승`,t:2.7,col:'#ffd23f'};
+    G.msg={title:`${G.teams[0].hist[G.set-1]} : ${G.teams[1].hist[G.set-1]}`,t:2.7,col:'#ffd23f'};
     return;
   }
   startSetup();
@@ -940,7 +930,7 @@ function render(){
       if(pl.kind==='attack'){ const rem=pl.tAbs-G.time-h.rise; ring(c,pl.pt.x,pl.pt.y,0,0.7,`rgba(255,210,63,${0.6+pul*0.4})`,3.5); const rr=0.5+Math.max(0,rem)*1.6; ring(c,h.x,h.y,0,rr,Math.abs(rem)<0.08?'#fff':'rgba(255,255,255,.6)',2.5); }
       else { ring(c,pl.pt.x,pl.pt.y,0,0.9,pl.out?'rgba(255,90,90,.95)':`rgba(255,210,63,${0.6+pul*0.4})`,3.5); const rem=Math.max(0,pl.tAbs-G.time); ring(c,pl.pt.x,pl.pt.y,0,0.9+rem*1.4,'rgba(255,255,255,.55)',1.5); }
       const [lx,ly]=proj(pl.pt.x,pl.pt.y,0); c.font=`900 ${13*HS}px sans-serif`; c.textAlign='center'; c.fillStyle=pl.out?'#ff8a8a':'#ffd23f';
-      c.fillText(pl.out?'아웃 공? 버튼 누르면 받기':pl.kind==='attack'?'여기서 점프':'내 공',lx,ly+18*HS);
+      if(pl.out) c.fillText('OUT?',lx,ly+18*HS);
     } else if(pl.kind!=='attack'){ ring(c,pl.pt.x,pl.pt.y,0,0.55,'rgba(255,255,255,.35)',1.5); }
   }
   if(ctrl(h)&&G.phase==='rally'&&!(pl&&pl.resp===h)){ const tg=aiTarget(h); if(Math.hypot(tg.x-h.x,tg.y-h.y)>0.8){ ring(c,tg.x,tg.y,0,0.45,'rgba(255,255,255,.45)',1.5,[5,4]); } }
@@ -973,19 +963,18 @@ function drawHud(c){
   c.font=`900 ${26*s}px sans-serif`; c.fillStyle='#fff';
   c.fillText(String(G.teams[0].pts),cx-38*s,top+bh/2+1); c.fillText(String(G.teams[1].pts),cx+38*s,top+bh/2+1);
   c.font=`800 ${11*s}px sans-serif`; c.fillStyle='#ffd23f'; c.fillText(`${G.set}세트`,cx,top+13*s);
-  c.fillStyle='#9fb0d6'; c.fillText(G.rule.bestOf>1?`${G.teams[0].sets} : ${G.teams[1].sets}`:G.rule.label,cx,top+bh-11*s);
+  c.fillStyle='#9fb0d6'; if(G.rule.bestOf>1) c.fillText(`${G.teams[0].sets} : ${G.teams[1].sets}`,cx,top+bh-11*s);
   c.font=`800 ${12*s}px sans-serif`; c.fillStyle='#fff';
   c.textAlign='left'; c.fillText(G.teams[0].name,cx-bw/2+14*s,top+bh/2);
   c.textAlign='right'; c.fillText(G.teams[1].name,cx+bw/2-14*s,top+bh/2);
   // 서브권
   const st=G.serveTeam; const bx=st===0?cx-62*s:cx+62*s; c.fillStyle='#ffd23f'; c.beginPath(); c.arc(bx,top+bh/2,4.5*s,0,7); c.fill();
   // 터치 수
-  if(G.phase==='rally'){ c.font=`800 ${11*s}px sans-serif`; c.textAlign='left'; c.fillStyle='rgba(255,255,255,.7)'; c.fillText(`우리 터치 ${G.touches[0]}/3`,10*s,top+12*s); }
+  if(G.phase==='rally'){ c.font=`800 ${11*s}px sans-serif`; c.textAlign='left'; c.fillStyle='rgba(255,255,255,.7)'; for(let i=0;i<3;i++){ c.fillStyle=i<G.touches[0]?'#ffd23f':'rgba(255,255,255,.25)'; c.beginPath(); c.arc(16*s+i*14*s,top+12*s,4.5*s,0,7); c.fill(); } }
   // 서브 타이머
-  if(G.phase==='serve'&&ctrlServer()){ c.font=`900 ${15*s}px sans-serif`; c.textAlign='center'; c.fillStyle='#fff'; c.fillText(`서브: 버튼을 꾹 눌렀다 떼기 · ${Math.max(0,G.phaseT).toFixed(1)}초`,cx,top+bh+18*s); c.font=`700 ${12*s}px sans-serif`; c.fillStyle='#9fb0d6'; c.fillText('게이지 = 세기 · 위아래 = 방향 · 빨간 칸은 아웃 위험',cx,top+bh+36*s); }
-  else if(G.tipText&&G.tipT>0){ c.font=`800 ${13*s}px sans-serif`; c.textAlign='center'; c.fillStyle=`rgba(255,255,255,${clamp(G.tipT,0,1)})`; c.fillText(G.tipText,cx,top+bh+18*s); }
+  if(G.phase==='serve'&&ctrlServer()){ c.font=`900 ${18*s}px sans-serif`; c.textAlign='center'; c.fillStyle='#fff'; c.fillText(`${Math.max(0,Math.ceil(G.phaseT))}`,cx,top+bh+20*s); }
   // 득점 메시지
-  if(G.msg&&G.msg.t>0){ const a=clamp(G.msg.t/0.3,0,1); c.globalAlpha=a; const y=H*0.34; c.font=`900 ${34*s}px sans-serif`; c.textAlign='center'; c.lineWidth=6; c.strokeStyle='rgba(0,0,0,.55)'; c.strokeText(G.msg.title,cx,y); c.fillStyle=G.msg.col; c.fillText(G.msg.title,cx,y); c.font=`800 ${14*s}px sans-serif`; c.strokeText(G.msg.sub,cx,y+30*s); c.fillStyle='#fff'; c.fillText(G.msg.sub,cx,y+30*s); c.globalAlpha=1; }
+  if(G.msg&&G.msg.t>0){ const a=clamp(G.msg.t/0.3,0,1); c.globalAlpha=a; const y=H*0.34; c.font=`900 ${34*s}px sans-serif`; c.textAlign='center'; c.lineWidth=6; c.strokeStyle='rgba(0,0,0,.55)'; c.strokeText(G.msg.title,cx,y); c.fillStyle=G.msg.col; c.fillText(G.msg.title,cx,y); c.globalAlpha=1; }
   // 콤비 컷인
   if(G.cutin&&G.cutin.t>0){
     const ci=G.cutin, k=clamp((2.0-ci.t)/0.25,0,1), a=clamp(ci.t/0.3,0,1); c.globalAlpha=a;
@@ -1000,8 +989,7 @@ function drawHud(c){
   }
 }
 function popText(p,text,col){ if(AUTOTEST) return; G.pops.push({x:p.x,y:p.y,z:p.z+2.3,text,col:col||'#fff',t:1.2}); }
-const TIPS={srv:'내 서브 차례예요',rcv:'노란 원으로 가세요 · 공이 오기 직전에 버튼을 누르면 PERFECT',set:'내가 토스할 차례 · 오른쪽에서 공격수를 고르세요',atk:'토스가 와요! 원이 하얘질 때 점프 버튼'};
-function tip(k){ if(AUTOTEST||!G) return; G.tipText=TIPS[k]; G.tipT=2.2; }
+function tip(k){}
 
 // ================= 메인 루프 =================
 function step(dt){
@@ -1060,27 +1048,27 @@ bB.addEventListener('pointerdown',e=>{ e.preventDefault(); humanB(); });
 ['contextmenu','selectstart'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
 let lastLabels='';
 function updateControls(){
-  const h=G.human,pl=G.plan; let a='점프',hot=false,b='토스<br>요청',bOff=true;
-  if(G.phase==='serve'&&G.server===h){ a='서브'; hot=true; }
+  const h=G.human,pl=G.plan; let a='⤒',hot=false,b='🙋',bOff=true;
+  if(G.phase==='serve'&&G.server===h){ a='🏐'; hot=true; }
   else if(G.phase==='rally'){
     if(pl&&pl.resp===h&&pl.team===h.team){
-      if(pl.kind==='attack'){a='점프!';hot=true;}
-      else if(pl.kind==='set'){a='토스';}
-      else if(pl.kind==='free'){a='넘기기';}
-      else {a=pl.kind==='receive'?'리시브':'디그';hot=pl.tAbs-G.time<0.45;}
-    } else if((!pl||pl.team!==h.team)&&Math.abs(h.x)<1.6){ a='블록'; hot=!!(pl&&pl.kind==='attack'); }
-    if(h.air&&h.jumpKind==='attack'){ b='페인트'; bOff=false; }
+      if(pl.kind==='attack'){a='💥';hot=true;}
+      else if(pl.kind==='set'){a='👐';}
+      else if(pl.kind==='free'){a='↗';}
+      else {a='🙌';hot=pl.tAbs-G.time<0.45;}
+    } else if((!pl||pl.team!==h.team)&&Math.abs(h.x)<1.6){ a='✋'; hot=!!(pl&&pl.kind==='attack'); }
+    if(h.air&&h.jumpKind==='attack'){ b='🪶'; bOff=false; }
     else if(pl&&pl.team===h.team&&pl.resp!==h){ bOff=false; }
   }
   const key=a+hot+b+bOff;
-  if(key!==lastLabels){ lastLabels=key; bA.textContent=a; bA.classList.toggle('hot',hot); bB.innerHTML=b; bB.classList.toggle('off',bOff); }
+  if(key!==lastLabels){ lastLabels=key; bA.textContent=a; bA.classList.toggle('hot',hot); bB.textContent=b; bB.classList.toggle('off',bOff); }
 }
 const setC=$('#setC');
 function prepareSetChoices(p){
   if(AUTOTEST) return;
-  const opts=attackOptions(p.team,p); opts.push({p,type:'dump',ko:'2단 페인트'});
+  const opts=attackOptions(p.team,p); opts.push({p,type:'dump',ko:'페인트'});
   G.setOptions=opts; G.setChoice=null;
-  setC.innerHTML=opts.map((o,i)=>`<button data-i="${i}"><small>${i+1} · ${o.ko}</small>${o.type==='dump'?'내가 넘기기':o.p.card.season+' '+o.p.card.name}</button>`).join('');
+  setC.innerHTML=opts.map((o,i)=>`<button data-i="${i}"><small>${o.ko}</small>${o.type==='dump'?'나':o.p.card.name}</button>`).join('');
 }
 function hideSetChoices(){ if(G){G.setOptions=null;G.setChoice=null;} if(setC.innerHTML) setC.innerHTML=''; }
 function chooseSet(i){ if(!G||!G.setOptions||i>=G.setOptions.length) return; G.setChoice=i; [...setC.children].forEach((b,j)=>b.classList.toggle('on',j===i)); }
@@ -1103,7 +1091,7 @@ function cardHTML(c,extra,cls){
   return `<button class="card ${cls||''}" data-id="${c.id}"><div class="ct"><span class="sea">${c.season}</span><span class="chip ${c.pos}">${c.pos}</span></div><div class="nm">${c.name}</div><div class="ovr">${c.ovr}</div><div class="sts">${SK.map(k=>`<span>${SKO[k]}<b>${c[k]}</b></span>`).join('')}</div>${extra||''}</button>`;
 }
 function miniHTML(c,nick,me){
-  return `<div><div class="card mini" style="pointer-events:none"><div class="ct"><span class="sea">${c.season}</span><span class="chip ${c.pos}">${c.pos}</span></div><div class="nm">${c.name}</div><div class="ovr">${c.ovr}</div><div class="small mut" style="margin-top:auto">${POSKO[c.pos]}</div>${me?'<span class="who">나</span>':''}</div><div class="nick">${nick}</div></div>`;
+  return `<div><div class="card mini" style="pointer-events:none"><div class="ct"><span class="sea">${c.season}</span><span class="chip ${c.pos}">${c.pos}</span></div><div class="nm">${c.name}</div><div class="ovr">${c.ovr}</div>${me?'<span class="who">나</span>':''}</div><div class="nick">${nick}</div></div>`;
 }
 const POSKO={OH:'아웃사이드 히터',MB:'미들 블로커',S:'세터'};
 function formLabel(cards){
@@ -1115,7 +1103,6 @@ function formLabel(cards){
 function openCards(mode){
   flow.mode=mode; flow.my=[]; flow.slot=0;
   if(mode==='party'){ flow.nicks=['나',pickNick([]),null]; flow.nicks[2]=pickNick(flow.nicks); }
-  $('#cardsTitle').textContent=mode==='party'?'파티 선수 고르기':'내 선수 고르기';
   renderCards(); show('s-cards');
 }
 function pickNick(used){ const c=NICKS.filter(n=>!used.includes(n)); return pick(c); }
@@ -1127,12 +1114,11 @@ function renderCards(){
     const si=flow.my.indexOf(c); const dis=si<0&&usedNames.includes(c.name);
     return cardHTML(c,si>=0?`<span class="who">${si===0?'나':flow.nicks[si]}</span>`:'',(si>=0?'sel ':'')+(dis?'dis':''));
   }).join('');
-  const slotNames=flow.mode==='party'?['나 (내가 조작)',`${flow.nicks[1]} · 친구`,`${flow.nicks[2]} · 친구`]:['나 (내가 조작)'];
-  $('#slots').innerHTML=slotNames.map((n,i)=>{ const c=flow.my[i]; return `<button class="slot ${i===flow.slot?'cur':''}" data-s="${i}"><span class="mut">${n}</span><b>${c?c.label+' · '+c.pos:'선택 안 함'}</b></button>`; }).join('');
+  const slotNames=flow.mode==='party'?['나',flow.nicks[1],flow.nicks[2]]:['나'];
+  $('#slots').innerHTML=slotNames.map((n,i)=>{ const c=flow.my[i]; return `<button class="slot ${i===flow.slot?'cur':''}" data-s="${i}"><span class="mut">${n}</span><b>${c?c.label:'—'}</b></button>`; }).join('');
   const done=flow.my.filter(Boolean).length===need;
   $('#bCardsOk').disabled=!done;
-  $('#cardsInfo').textContent=done?formLabel(flow.my.slice(0,need)):(flow.mode==='party'?'칸을 누르고 카드를 고르세요 · 같은 선수는 한 팀에 한 장':'내가 직접 조작할 선수 한 명');
-  $('#bCardsOk').textContent=flow.mode==='party'?'상대 찾기':'매칭 시작';
+  $('#cardsInfo').textContent=done&&need>1?formLabel(flow.my.slice(0,need)):'';
 }
 $('#cardList').addEventListener('click',e=>{
   const el=e.target.closest('.card'); if(!el||el.classList.contains('dis')) return;
@@ -1161,17 +1147,16 @@ function startMatching(){
   const opp=randomTeam([],my.map(c=>c.name),oppT);
   const oppNicks=[]; for(let i=0;i<3;i++) oppNicks.push(pickNick(myNicks.concat(oppNicks)));
   Object.assign(flow,{teamMy:my,teamMyNicks:myNicks,opp,oppNicks});
-  $('#matchTitle').textContent=flow.mode==='party'?'상대 파티 찾는 중':'랜덤 매칭 중';
   $('#matchSpin').style.display=''; $('#bStart').style.visibility='hidden';
-  const slotsMy=[0,1,2].map(i=>i===0||flow.mode==='party'?miniHTML(my[i],myNicks[i],i===0):'<div class="ph">찾는 중…</div>');
-  const slotsOpp=[0,1,2].map(()=>'<div class="ph">찾는 중…</div>');
-  const draw=()=>{ $('#matchVs').innerHTML=`<div class="team"><div class="tn" style="color:${TEAMCOL[0][0]}">우리 팀</div><div class="row3">${slotsMy.join('')}</div><div class="form">${slotsMy.every(s=>!s.includes('ph'))?formLabel(my):''}</div></div><div class="vsmark">VS</div><div class="team"><div class="tn" style="color:${TEAMCOL[1][0]}">상대 팀</div><div class="row3">${slotsOpp.join('')}</div><div class="form">${slotsOpp.every(s=>!s.includes('ph'))?formLabel(opp):''}</div></div>`; };
-  draw(); $('#matchInfo').textContent=flow.mode==='party'?'파티원: '+myNicks.slice(1).join(', ')+' (데모에서는 AI가 대신 움직여요)':'같은 팀 유저와 상대 팀 유저를 찾는 중 (데모에서는 AI가 채워요)';
+  const slotsMy=[0,1,2].map(i=>i===0||flow.mode==='party'?miniHTML(my[i],myNicks[i],i===0):'<div class="ph">…</div>');
+  const slotsOpp=[0,1,2].map(()=>'<div class="ph">…</div>');
+  const draw=()=>{ $('#matchVs').innerHTML=`<div class="team"><div class="tn" style="color:${TEAMCOL[0][0]}">우리</div><div class="row3">${slotsMy.join('')}</div><div class="form">${slotsMy.every(s=>!s.includes('ph'))?formLabel(my):''}</div></div><div class="vsmark">VS</div><div class="team"><div class="tn" style="color:${TEAMCOL[1][0]}">상대</div><div class="row3">${slotsOpp.join('')}</div><div class="form">${slotsOpp.every(s=>!s.includes('ph'))?formLabel(opp):''}</div></div>`; };
+  draw();
   show('s-match');
   const steps=[]; if(flow.mode!=='party'){ steps.push(()=>{slotsMy[1]=miniHTML(my[1],myNicks[1]);}); steps.push(()=>{slotsMy[2]=miniHTML(my[2],myNicks[2]);}); }
   for(let i=0;i<3;i++) steps.push(()=>{slotsOpp[i]=miniHTML(opp[i],oppNicks[i]);});
   steps.forEach((f,i)=>matchTimers.push(setTimeout(()=>{ f(); draw(); },500+i*420)));
-  matchTimers.push(setTimeout(()=>{ $('#matchTitle').textContent='매칭 완료'; $('#matchSpin').style.display='none'; $('#bStart').style.visibility='visible'; $('#matchInfo').textContent=`${RULES[ruleKey].label} · ${ruleKey==='full'?'5세트 3선승 · 세트 25점(5세트 15점) · 2점 차':'1세트 15점 · 2점 차'}`; },500+steps.length*420+250));
+  matchTimers.push(setTimeout(()=>{ $('#matchSpin').style.display='none'; $('#bStart').style.visibility='visible'; },500+steps.length*420+250));
 }
 $('#bMatchCancel').addEventListener('click',()=>{ matchTimers.forEach(clearTimeout); show('s-lobby'); });
 $('#bStart').addEventListener('click',()=>beginGame());
@@ -1188,9 +1173,9 @@ function showResult(){
   const sets=T[0].hist.map((a,i)=>`${a}-${T[1].hist[i]}`).join(', ');
   const all=G.tp[G.winner]; const mvp=[...all].sort((a,b)=>(b.st.pts*3+b.st.assist+b.st.dig)-(a.st.pts*3+a.st.assist+a.st.dig))[0];
   const rows=G.tp[0].map(p=>`<tr><td style="text-align:left">${p.human?'<b>나</b> · ':''}${p.card.label}</td><td>${p.st.kill}</td><td>${p.st.block}</td><td>${p.st.ace}</td><td>${p.st.assist}</td><td>${p.st.dig}</td><td>${p.st.err}</td></tr>`).join('');
-  $('#resultBox').innerHTML=`<div style="display:flex;flex-direction:column;gap:6px;align-items:center;min-width:150px"><div class="title" style="color:${win?'#ffd23f':'#9fb0d6'}">${win?'승리!':'패배'}</div><div style="font-size:26px;font-weight:900">${G.rule.bestOf>1?T[0].sets+' : '+T[1].sets:T[0].hist[0]+' : '+T[1].hist[0]}</div><div class="small mut">${sets}</div><div class="small mut" style="margin-top:6px">MVP</div>${miniHTML(mvp.card,mvp.team===0?(mvp.human?'나':mvp.nick):mvp.nick+' (상대)')}</div>
-  <div style="flex:1;display:flex;flex-direction:column;gap:10px;min-width:0"><table><tr><th style="text-align:left">우리 팀</th><th>공격</th><th>블록</th><th>서브</th><th>어시</th><th>디그</th><th>범실</th></tr>${rows}</table>
-  <div class="row"><button class="btn pri big grow" id="bAgain">한 판 더</button><button class="btn big" id="bLobby">로비</button></div></div>`;
+  $('#resultBox').innerHTML=`<div style="display:flex;flex-direction:column;gap:6px;align-items:center;min-width:150px"><div class="title" style="color:${win?'#ffd23f':'#9fb0d6'}">${win?'승리!':'패배'}</div><div style="font-size:26px;font-weight:900">${G.rule.bestOf>1?T[0].sets+' : '+T[1].sets:T[0].hist[0]+' : '+T[1].hist[0]}</div><div class="small mut">${sets}</div><div class="chip" style="margin-top:6px">MVP</div>${miniHTML(mvp.card,mvp.team===0?(mvp.human?'나':mvp.nick):mvp.nick+' (상대)')}</div>
+  <div style="flex:1;display:flex;flex-direction:column;gap:10px;min-width:0"><table><tr><th></th><th>공격</th><th>블록</th><th>서브</th><th>어시</th><th>디그</th><th>범실</th></tr>${rows}</table>
+  <div class="row"><button class="btn pri big grow" id="bAgain" aria-label="다시">↻</button><button class="btn big" id="bLobby" aria-label="로비">🏠</button></div></div>`;
   show('s-result',true); $('#ctl').classList.remove('on');
   $('#bAgain').onclick=()=>{ endGame(); startMatching(); };
   $('#bLobby').onclick=()=>{ endGame(); show('s-lobby'); };
