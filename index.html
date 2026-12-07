@@ -3,8 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>toys</title>
-<meta name="description" content="단일 HTML 파일로 만든 작은 게임과 도구 모음">
+<title>kimsickal/toys</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧸</text></svg>">
 <style>
   :root {
@@ -88,8 +87,7 @@
 <body>
 <main>
   <header>
-    <h1>🧸 toys</h1>
-    <p>단일 HTML 파일로 만든 작은 게임과 도구 모음</p>
+    <h1>kimsickal/toys</h1>
   </header>
 
   <div class="controls">
@@ -150,7 +148,7 @@
     grid.replaceChildren(...list.map(t => {
       const a = document.createElement('a');
       a.className = 'card';
-      a.href = 'toys/' + encodeURIComponent(t.file);
+      a.href = encodeURIComponent(t.file);
       const top = document.createElement('div');
       top.className = 'top';
       if (t.emoji) {

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""toy/* 브랜치에서 바뀐 toys/*.html 을 main 에 복사하고 toys.json 을 갱신한다.
+"""toy/* 브랜치에서 바뀐 루트의 *.html(index.html 제외)을 main 에 복사하고 toys.json 을 갱신한다.
 
 메타데이터는 HTML 안에서 읽는다.
   <title>                          -> title
@@ -18,6 +18,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 MAIN = "main"
+SKIP = {"index.html"}
 
 
 def git(*args, cwd=None, check=True):
@@ -114,9 +115,10 @@ def main() -> None:
 
     git("fetch", "origin", MAIN)
     base = git("merge-base", f"origin/{MAIN}", "HEAD").stdout.strip()
-    changed = git("diff", "--name-only", "--diff-filter=AMR", base, "HEAD", "--", "toys/*.html").stdout.split()
+    changed = git("diff", "--name-only", "--diff-filter=AMR", base, "HEAD", "--", ":(glob)*.html").stdout.split()
+    changed = [f for f in changed if f not in SKIP]
     if not changed:
-        print("toys/*.html 변경 없음. 할 일 없음.")
+        print("루트 *.html 변경 없음. 할 일 없음.")
         return
     print("동기화할 파일:", *changed, sep="\n  ")
 
@@ -127,7 +129,7 @@ def main() -> None:
             git("fetch", "origin", MAIN)
             git("reset", "--hard", f"origin/{MAIN}", cwd=main_dir)
             apply(changed, src_root, main_dir)
-            git("add", "-A", "toys", "toys.json", cwd=main_dir)
+            git("add", "-A", *changed, "toys.json", cwd=main_dir)
             if git("diff", "--cached", "--quiet", cwd=main_dir, check=False).returncode == 0:
                 print("main 과 내용이 같음. 커밋 생략.")
                 return
