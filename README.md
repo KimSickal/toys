@@ -4,7 +4,31 @@
 
 https://kimsickal.github.io/toys/
 
-## 새 토이 추가하기
+## 새 토이 추가하기 (toy 브랜치)
+
+1. main에서 `toy/<이름>` 브랜치를 딴다.
+2. `toys/<이름>.html`을 만들고 `<head>`에 메타데이터를 적는다.
+3. 푸시하면 GitHub Actions가 바뀐 `toys/*.html`을 main에 복사하고 `toys.json`을 갱신한다.
+
+```bash
+git switch -c toy/my-tool main
+# toys/my-tool.html 작성
+git add toys/my-tool.html && git commit -m "my-tool" && git push -u origin toy/my-tool
+```
+
+```html
+<title>내 도구</title>
+<meta name="description" content="한 줄 설명">
+<meta name="toy:emoji" content="🛠️">
+<meta name="toy:tags" content="tool, util">
+```
+
+- `<title>`이 없으면 파일 이름을 제목으로 쓴다. 나머지 메타는 선택.
+- 이미 있는 항목이면 HTML에 적힌 값만 덮어쓰고, `added` 날짜는 처음 추가된 날로 유지한다.
+- 브랜치는 반드시 main에서 따야 한다. 워크플로 파일이 브랜치에 있어야 Actions가 돈다.
+- 브랜치에서 지운 파일이나 `toys.json` 수정은 main에 반영하지 않는다.
+
+## 직접 추가하기
 
 1. `toys/` 폴더에 HTML 파일 하나를 넣는다. (예: `toys/my-tool.html`)
 2. `toys.json`에 항목을 추가한다.

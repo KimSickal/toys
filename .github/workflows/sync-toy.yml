@@ -1,0 +1,39 @@
+name: Sync toy to main
+
+on:
+  push:
+    branches: ["toy/**"]
+
+permissions:
+  contents: write
+  pages: write
+
+# 여러 toy 브랜치가 동시에 푸시돼도 main 갱신은 하나씩
+concurrency:
+  group: sync-toy-main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Copy toys/*.html to main
+        id: sync
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          before=$(git ls-remote origin refs/heads/main | cut -f1)
+          python3 .github/scripts/sync_toy.py
+          after=$(git ls-remote origin refs/heads/main | cut -f1)
+          echo "pushed=$([ "$before" != "$after" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      # GITHUB_TOKEN 으로 한 푸시는 Pages 빌드를 안 띄울 수 있어서 직접 요청한다
+      - name: Request Pages build
+        if: steps.sync.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages 빌드 요청 실패 (무시)"
