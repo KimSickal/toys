@@ -9,5 +9,16 @@
       "game"
     ],
     "added": "2026-12-07"
+  },
+  {
+    "file": "volley3on3.html",
+    "title": "3on3 배구 (데모)",
+    "emoji": "🏐",
+    "description": "한 사람이 선수 한 명을 맡는 3대3 모바일 배구 데모. 시즌별 선수 카드로 팀을 짜서 경기합니다.",
+    "tags": [
+      "game",
+      "demo"
+    ],
+    "added": "2026-12-07"
   }
 ]
