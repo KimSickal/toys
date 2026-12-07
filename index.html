@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>toys</title>
+<meta name="description" content="단일 HTML 파일로 만든 작은 게임과 도구 모음">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧸</text></svg>">
+<style>
+  :root {
+    --bg: #fafaf9;
+    --fg: #1c1917;
+    --muted: #78716c;
+    --line: #e7e5e4;
+    --card: #ffffff;
+    --accent: #ea580c;
+    --tag-bg: #f5f5f4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141210;
+      --fg: #f5f5f4;
+      --muted: #a8a29e;
+      --line: #2e2a27;
+      --card: #1c1917;
+      --accent: #fb923c;
+      --tag-bg: #292524;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Segoe UI", sans-serif;
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 56px 20px 80px; }
+  header h1 { margin: 0; font-size: 2.25rem; letter-spacing: -0.02em; }
+  header p { margin: 6px 0 0; color: var(--muted); }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 32px 0 20px; align-items: center; }
+  .controls input {
+    flex: 1 1 220px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--fg);
+    font: inherit;
+  }
+  .controls input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .chip {
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--fg);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+  .chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card);
+    color: inherit;
+    text-decoration: none;
+    transition: transform .12s ease, border-color .12s ease;
+  }
+  .card:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .card .top { display: flex; align-items: center; gap: 10px; }
+  .card .emoji { font-size: 1.6rem; line-height: 1; }
+  .card h2 { margin: 0; font-size: 1.1rem; }
+  .card p { margin: 0; color: var(--muted); font-size: 0.925rem; flex: 1; }
+  .card .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 0.8rem; color: var(--muted); }
+  .card .tag { background: var(--tag-bg); padding: 2px 8px; border-radius: 6px; }
+  .card .date { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .empty { color: var(--muted); padding: 40px 0; text-align: center; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 0.85rem; }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>🧸 toys</h1>
+    <p>단일 HTML 파일로 만든 작은 게임과 도구 모음</p>
+  </header>
+
+  <div class="controls">
+    <input id="q" type="search" placeholder="검색" autocomplete="off">
+    <div id="tags" class="controls" style="margin:0"></div>
+  </div>
+
+  <div id="grid" class="grid"></div>
+  <p id="empty" class="empty" hidden>찾는 게 없네요.</p>
+
+  <footer>
+    <a href="https://github.com/KimSickal/toys">GitHub</a>
+  </footer>
+</main>
+
+<script>
+(async () => {
+  const grid = document.getElementById('grid');
+  const empty = document.getElementById('empty');
+  const q = document.getElementById('q');
+  const tagBox = document.getElementById('tags');
+
+  let toys = [];
+  try {
+    const res = await fetch('toys.json', { cache: 'no-cache' });
+    toys = await res.json();
+  } catch (e) {
+    empty.textContent = 'toys.json을 불러오지 못했어요.';
+    empty.hidden = false;
+    return;
+  }
+  toys.sort((a, b) => (b.added || '').localeCompare(a.added || ''));
+
+  const allTags = [...new Set(toys.flatMap(t => t.tags || []))].sort();
+  let activeTag = null;
+
+  const makeChip = (label, value) => {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.textContent = label;
+    b.setAttribute('aria-pressed', String(activeTag === value));
+    b.onclick = () => { activeTag = value; renderTags(); render(); };
+    return b;
+  };
+  const renderTags = () => {
+    tagBox.replaceChildren();
+    if (!allTags.length) return;
+    tagBox.append(makeChip('전체', null), ...allTags.map(t => makeChip(t, t)));
+  };
+
+  const render = () => {
+    const term = q.value.trim().toLowerCase();
+    const list = toys.filter(t => {
+      if (activeTag && !(t.tags || []).includes(activeTag)) return false;
+      if (!term) return true;
+      return [t.title, t.description, ...(t.tags || [])].join(' ').toLowerCase().includes(term);
+    });
+    grid.replaceChildren(...list.map(t => {
+      const a = document.createElement('a');
+      a.className = 'card';
+      a.href = 'toys/' + encodeURIComponent(t.file);
+      const top = document.createElement('div');
+      top.className = 'top';
+      if (t.emoji) {
+        const e = document.createElement('span');
+        e.className = 'emoji';
+        e.textContent = t.emoji;
+        top.append(e);
+      }
+      const h = document.createElement('h2');
+      h.textContent = t.title || t.file;
+      top.append(h);
+      const p = document.createElement('p');
+      p.textContent = t.description || '';
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      for (const tag of t.tags || []) {
+        const s = document.createElement('span');
+        s.className = 'tag';
+        s.textContent = tag;
+        meta.append(s);
+      }
+      if (t.added) {
+        const d = document.createElement('span');
+        d.className = 'date';
+        d.textContent = t.added;
+        meta.append(d);
+      }
+      a.append(top, p, meta);
+      return a;
+    }));
+    empty.hidden = list.length > 0;
+  };
+
+  q.addEventListener('input', render);
+  renderTags();
+  render();
+})();
+</script>
+</body>
+</html>
