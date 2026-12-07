@@ -1,0 +1,1335 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>정령 배치 시뮬레이터</title>
+<meta name="description" content="맵 크기와 바람·불 정령, 정령석 개수를 넣으면 신속이 최대인 배치를 모두 찾아 줍니다.">
+<meta name="toy:emoji" content="🧚">
+<meta name="toy:tags" content="tool, game">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: workbench — a fixed control rail on the left, the 신속 result board on the right. */
+:root {
+  --ground: #eef0f3;
+  --panel: #fbfbfc;
+  --ink: #1d2230;
+  --muted: #5d6474;
+  --line: #d5d9e1;
+  --accent: #34479a;
+  --accent-ink: #ffffff;
+  --wind: #2f9c63;
+  --wind-soft: rgba(47, 156, 99, .20);
+  --fire: #d4473a;
+  --fire-soft: rgba(212, 71, 58, .18);
+  --stone: #3aa6dc;
+  --stone-soft: rgba(58, 166, 220, .20);
+  --zone-hl: #f6c945;
+  --cell: #ffffff;
+  --grid: #dfe3ea;
+  --void: #e3e6ec;
+  --piece-edge: #1d2230;
+  --font-display: "Gowun Batang", "Nanum Myeongjo", serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --r: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #151821; --panel: #1d212c; --ink: #e6e8ee; --muted: #9aa1b2; --line: #2f3542;
+    --accent: #8fa2ee; --accent-ink: #10131b;
+    --wind: #4cc585; --wind-soft: rgba(76, 197, 133, .22);
+    --fire: #f06a5c; --fire-soft: rgba(240, 106, 92, .22); --zone-hl: #e9c24a; --stone: #5cc3f0; --stone-soft: rgba(92, 195, 240, .22);
+    --cell: #232835; --grid: #323949; --void: #1a1e28; --piece-edge: #0d1017;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #151821; --panel: #1d212c; --ink: #e6e8ee; --muted: #9aa1b2; --line: #2f3542;
+  --accent: #8fa2ee; --accent-ink: #10131b;
+  --wind: #4cc585; --wind-soft: rgba(76, 197, 133, .22);
+  --fire: #f06a5c; --fire-soft: rgba(240, 106, 92, .22); --zone-hl: #e9c24a; --stone: #5cc3f0; --stone-soft: rgba(92, 195, 240, .22);
+  --cell: #232835; --grid: #323949; --void: #1a1e28; --piece-edge: #0d1017;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--ground); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.55; }
+.wrap { max-width: 1320px; margin: 0 auto; padding-inline: 20px; padding-block: 24px 48px; display: grid; grid-template-columns: 300px 1fr; gap: 24px; align-items: start; }
+@media (max-width: 860px) { .wrap { grid-template-columns: 1fr; padding-inline: 16px; } }
+
+h1 { font-family: var(--font-display); font-size: 26px; line-height: 1.2; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--font-display); font-size: 19px; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); margin: 6px 0 0; font-size: 13px; }
+.label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* control rail */
+.rail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); display: flex; flex-direction: column; gap: 18px; }
+@media (max-width: 860px) { .rail { position: static; } }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.field input { font: 500 15px var(--font-mono); padding: 7px 9px; border: 1px solid var(--line); border-radius: 4px; background: var(--cell); color: var(--ink); width: 100%; }
+.field input:focus-visible, button:focus-visible, .toggle input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.swatch.w { background: var(--wind); } .swatch.f { background: var(--fire); } .swatch.s { background: var(--stone); }
+.actions { display: flex; gap: 8px; }
+button { font: 600 14px var(--font-body); border-radius: 4px; padding: 9px 14px; cursor: pointer; border: 1px solid var(--line); background: var(--cell); color: var(--ink); }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); flex: 1; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.toggles { display: flex; flex-direction: column; gap: 6px; }
+.toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.toggle.fast { flex-wrap: wrap; row-gap: 2px; }
+.toggle.fast small { flex-basis: 100%; padding-left: 24px; color: var(--muted); font-size: 11px; }
+.progress { display: flex; flex-direction: column; gap: 6px; }
+.bar { height: 6px; background: var(--void); border-radius: 3px; overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+.status { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.msg { font-size: 13px; color: var(--fire); }
+.msg:empty { display: none; }
+
+.legend { display: flex; flex-direction: column; gap: 12px; }
+.legend-item { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; }
+.legend-item p { margin: 0; font-size: 12px; color: var(--muted); }
+.legend-item strong { color: var(--ink); font-size: 13px; display: block; }
+.key { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.key span { display: inline-flex; align-items: center; gap: 6px; }
+.key .z { width: 12px; height: 12px; border: 1.5px dashed var(--muted); border-radius: 2px; }
+.key .bb { width: 14px; height: 10px; border: 1.5px dashed var(--accent); }
+
+/* results */
+.main { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
+.head { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; }
+.board { display: flex; flex-direction: column; gap: 12px; }
+.board-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.board-head .score { font: 600 22px var(--font-mono); }
+.board[data-k="0"] .score { color: var(--wind); }
+.board-head .meta { color: var(--muted); font-size: 12px; margin-left: auto; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.card .fig { overflow-x: auto; }
+.card svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.card .nums { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 4px; font-size: 12px; }
+.card .nums b { font: 600 13px var(--font-mono); display: block; }
+.card .nums .w b { color: var(--wind); } .card .nums .f b { color: var(--fire); }
+.card .nums { grid-template-columns: repeat(3, auto); }
+.card .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.card .rank { font: 600 11px var(--font-mono); color: var(--muted); }
+.card .turn { padding: 0 8px; font-size: 15px; line-height: 22px; }
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
+.pager:empty { display: none; }
+.pager button { padding: 5px 10px; font-size: 13px; min-width: 34px; }
+.pager button.cur { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.pager span { color: var(--muted); }
+.pager .mono { margin-left: auto; font-size: 12px; }
+.empty { color: var(--muted); font-size: 13px; padding: 20px; border: 1px dashed var(--line); border-radius: var(--r); text-align: center; }
+
+/* svg */
+.cellbg { fill: var(--cell); stroke: var(--grid); stroke-width: 1; }
+.voidbg { fill: var(--void); }
+.pc.w { fill: var(--wind); } .pc.f { fill: var(--fire); } .pc.s { fill: var(--stone); }
+.edge { stroke: var(--piece-edge); stroke-width: 1.6; stroke-linecap: square; }
+.zn { stroke-width: 1.3; stroke-dasharray: 3 2; }
+.zn.w { fill: var(--wind-soft); stroke: var(--wind); } .zn.f { fill: var(--fire-soft); stroke: var(--fire); } .zn.s { fill: var(--stone-soft); stroke: var(--stone); }
+.pl { font: 600 10px var(--font-mono); fill: #fff; pointer-events: none; }
+.bbox { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 3; }
+.mapedge { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+.origin { font: 600 9px var(--font-mono); fill: var(--ink); }
+g.piece { cursor: pointer; }
+svg.hide-zones .zn { display: none; }
+svg.focus .zn { opacity: .12; }
+svg.focus g.piece { opacity: .45; }
+svg.focus g.piece.on { opacity: 1; }
+.zt { display: none; pointer-events: none; }
+svg.focus .zn.on { opacity: 1; }
+svg.focus .zt.on.occ { display: inline; fill: var(--zone-hl); stroke-width: 2; stroke-dasharray: 3 2; }
+.zt.w { stroke: var(--wind); } .zt.f { stroke: var(--fire); } .zt.s { stroke: var(--stone); }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <aside class="rail">
+    <div>
+      <h1>정령 배치 시뮬레이터</h1>
+      <p class="sub mono">빌드: 2026-10-06 21:26</p>
+    </div>
+
+    <form class="box" id="form">
+      <div class="fields">
+        <div class="field"><label for="in-w">맵 가로 w</label><input id="in-w" type="number" min="1" max="12" value="8"></div>
+        <div class="field"><label for="in-h">맵 세로 h</label><input id="in-h" type="number" min="1" max="12" value="6"></div>
+        <div class="field"><label for="in-a"><i class="swatch w"></i>바람 정령 a</label><input id="in-a" type="number" min="0" max="12" value="3"></div>
+        <div class="field"><label for="in-b"><i class="swatch f"></i>불 정령 b</label><input id="in-b" type="number" min="0" max="12" value="1"></div>
+        <div class="field"><label for="in-c"><i class="swatch s"></i>정령석 c</label><input id="in-c" type="number" min="0" max="12" value="0"></div>
+        <div class="field"><label for="in-n">페이지당 출력 수</label><input id="in-n" type="number" min="1" max="60" value="12"></div>
+      </div>
+      <label class="toggle fast"><input type="checkbox" id="opt-fast"> 빠른 탐색 <small>바람 → 불 → 정령석 순으로 단계별 계산 · 최적 보장 없음</small></label>
+      <div class="actions">
+        <button type="submit" class="primary" id="run">시뮬레이션 실행</button>
+        <button type="button" id="stop" disabled>중단</button>
+      </div>
+      <div class="progress">
+        <div class="bar"><i id="bar"></i></div>
+        <div class="status"><span id="st-left">대기 중</span><span id="st-right" class="mono"></span></div>
+      </div>
+      <div class="msg" id="msg" role="status"></div>
+    </form>
+
+    <div class="box">
+      <span class="label">표시</span>
+      <div class="toggles">
+        <label class="toggle"><input type="checkbox" id="opt-zone" checked> 상호작용 구역 표시</label>
+        <label class="toggle"><input type="checkbox" id="opt-out"> 맵 밖 구역까지 표시</label>
+      </div>
+      <div class="key">
+        <span><i class="swatch w"></i>바람 정령</span>
+        <span><i class="swatch f"></i>불 정령</span>
+        <span><i class="swatch s"></i>정령석</span>
+        <span><i class="z"></i>상호작용 구역</span>
+        <span><i class="bb"></i>점유 영역</span>
+      </div>
+    </div>
+
+    <div class="box">
+      <span class="label">조각 정의 · 기본 방향</span>
+      <div class="legend" id="legend"></div>
+      <p class="sub" style="margin:0">좌표는 (x, y), 오른쪽이 +x, 아래가 +y. 90° 회전만 허용하고 뒤집기는 허용하지 않습니다.</p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="head">
+      <div>
+        <span class="label" id="res-label">결과</span>
+        <h2 id="res-title">실행 대기</h2>
+      </div>
+      <span class="sub mono" id="res-meta"></span>
+    </div>
+    <section class="board" data-k="0">
+      <div class="board-head"><h2>신속 최대</h2><span class="score" id="best-0">—</span><span class="meta" id="meta-0"></span></div>
+      <div class="cards" id="cards-0"></div>
+      <nav class="pager" id="pager-0" aria-label="페이지"></nav>
+    </section>
+  </main>
+</div>
+
+<script>
+// ===== Puzzle placement engine (shared by HTML page and Node tests) =====
+// Piece types: 0 = 바람 정령, 1 = 불 정령, 2 = 정령석
+const PIECE_DEFS = [
+  { name: '바람 정령', key: 'W', shape: [[0,0],[0,1]], zone: [[-1,1],[-1,2],[1,-1],[1,0]] },
+  { name: '불 정령',   key: 'F', shape: [[0,0],[0,1],[1,0]], zone: [[1,2],[2,3],[3,4]] },
+  { name: '정령석',    key: 'S', shape: [[0,0]], zone: [[-1,-1],[-1,1],[1,-1],[1,1]] },
+];
+const NT = PIECE_DEFS.length;
+// GAIN[owner][intruder] = [신속, 화상] gained once per distinct intruding piece in the owner's zone
+const GAIN = [
+  [[10, 0], [10, 0], [10, 0]],   // 바람 정령 구역: 어떤 정령이든 신속 +10
+  [[0, 12], [0, 12], [0, 12]],   // 불 정령 구역: 어떤 정령이든 화상 +12
+  [[4, 4],  [4, 4],  [4, 4]],    // 정령석 구역: 어떤 정령이든 신속 +4, 화상 +4
+];
+
+const rot90 = ([x, y]) => [-y, x]; // clockwise on screen (y down)
+const cellCmp = (a, b) => (a[1] - b[1]) || (a[0] - b[0]); // row-major
+
+// Distinct orientations of a piece type, normalised so the row-major-first shape cell is (0,0)
+function orientations(def) {
+  const out = [], seen = new Set();
+  let s = def.shape, z = def.zone;
+  for (let r = 0; r < 4; r++) {
+    const a = s.slice().sort(cellCmp)[0];
+    const ns = s.map(([x, y]) => [x - a[0], y - a[1]]).sort(cellCmp);
+    const nz = z.map(([x, y]) => [x - a[0], y - a[1]]).sort(cellCmp);
+    const k = JSON.stringify([ns, nz]);
+    if (!seen.has(k)) { seen.add(k); out.push({ shape: ns, zone: nz, rot: r * 90 }); }
+    s = s.map(rot90); z = z.map(rot90);
+  }
+  return out;
+}
+
+// Canonical key of a finished layout under rotation + translation
+function canonicalKey(pieces) {
+  // pieces: [{type, shape:[[x,y]..], zone:[[x,y]..]}] absolute coords
+  let best = null;
+  let cur = pieces.map(p => ({ type: p.type, shape: p.shape, zone: p.zone }));
+  for (let r = 0; r < 4; r++) {
+    let mx = Infinity, my = Infinity;
+    for (const p of cur) for (const [x, y] of p.shape) { if (x < mx) mx = x; if (y < my) my = y; }
+    const keys = cur.map(p =>
+      p.type + ':' + p.shape.map(([x, y]) => [x - mx, y - my]).sort(cellCmp).join(';') +
+      '|' + p.zone.map(([x, y]) => [x - mx, y - my]).sort(cellCmp).join(';')
+    ).sort();
+    const k = keys.join('/');
+    if (best === null || k < best) best = k;
+    cur = cur.map(p => ({ type: p.type, shape: p.shape.map(rot90), zone: p.zone.map(rot90) }));
+  }
+  return best;
+}
+
+// Finds every layout with the maximum 신속 (all ties). Pieces are placed in phases:
+// all 바람 정령, then all 정령석, then all 불 정령; within a phase anchors increase row-major.
+// (This order tightens the 신속 bound fastest: measured ~3x fewer nodes than mixing the last two.)
+// cap limits stored layouts (kept by 신속 desc, 화상 desc, area asc).
+// order: 단계 순서(종류 번호). 기본은 바람 → 정령석 → 불. 빠른 탐색은 이미 놓인 조각을 prefix로 고정하려고 순서를 바꾼다.
+function createSolver({ w, h, counts, prefix = null, cap = 3000, order = [0, 2, 1] }) {
+  counts = [0, 1, 2].map((t) => counts[t] || 0);
+  const n = counts[0] + counts[1] + counts[2];
+  const W = w, H = h;
+  let phases = order.map((t) => [t]).filter((p) => counts[p[0]] > 0);
+  if (!phases.length) phases = [[0]];
+  const phaseOfType = [0, 0, 0];
+  phases.forEach((p, i) => p.forEach((t) => phaseOfType[t] = i));
+  // Virtual grid. The first piece of phase 0 is pinned, which removes every translated duplicate.
+  // Single phase: pinned at (W-1,0) in (2W-1) x H. Several phases: pinned at (W-1,H-1) in (2W-1) x (2H-1).
+  const VW = 2 * W - 1, VH = phases.length > 1 ? 2 * H - 1 : H, C = VW * VH;
+  const rootAnchor = phases.length > 1 ? (H - 1) * VW + (W - 1) : W - 1;
+  const orients = PIECE_DEFS.map(orientations);
+
+  const list = [];
+  const aStart = new Int32Array(C + 1);
+  for (let cy = 0; cy < VH; cy++) for (let cx = 0; cx < VW; cx++) {
+    aStart[cy * VW + cx] = list.length;
+    for (let t = 0; t < NT; t++) {
+      if (counts[t] === 0) continue;
+      for (let oi = 0; oi < orients[t].length; oi++) {
+        const o = orients[t][oi];
+        const cells = o.shape.map(([x, y]) => [cx + x, cy + y]);
+        if (!cells.every(([x, y]) => x >= 0 && y >= 0 && x < VW && y < VH)) continue;
+        const zoneAbs = o.zone.map(([x, y]) => [cx + x, cy + y]);
+        list.push({ t, oi, rot: o.rot, anchor: cy * VW + cx, cellsXY: cells, zoneXY: zoneAbs,
+          cells: cells.map(([x, y]) => y * VW + x),
+          zone: zoneAbs.filter(([x, y]) => x >= 0 && y >= 0 && x < VW && y < VH).map(([x, y]) => y * VW + x),
+          minX: Math.min(...cells.map(c => c[0])), maxX: Math.max(...cells.map(c => c[0])),
+          minY: Math.min(...cells.map(c => c[1])), maxY: Math.max(...cells.map(c => c[1])) });
+      }
+    }
+  }
+  aStart[C] = list.length;
+  const NC = list.length;
+  const cT = new Int8Array(NC), cAnc = new Int32Array(NC), cMinX = new Int16Array(NC), cMaxX = new Int16Array(NC), cMinY = new Int16Array(NC), cMaxY = new Int16Array(NC);
+  const cCellN = new Int8Array(NC), cCells = new Int32Array(NC * 3);
+  const cZoneN = new Int8Array(NC), cZone = new Int32Array(NC * 4), cZoneX = new Int16Array(NC * 4), cZoneY = new Int16Array(NC * 4);
+  list.forEach((c, i) => {
+    cT[i] = c.t; cAnc[i] = c.anchor; cMinX[i] = c.minX; cMaxX[i] = c.maxX; cMinY[i] = c.minY; cMaxY[i] = c.maxY;
+    cCellN[i] = c.cells.length; c.cells.forEach((v, k) => cCells[i * 3 + k] = v);
+    cZoneN[i] = c.zone.length; c.zone.forEach((v, k) => { cZone[i * 4 + k] = v; cZoneX[i * 4 + k] = v % VW; cZoneY[i * 4 + k] = (v / VW) | 0; });
+  });
+
+  const occ = new Int16Array(C).fill(-1);
+  const zOwn = new Int16Array(C * Math.max(1, n)), zOwnN = new Int16Array(C);
+  const pair = new Int8Array(n * n);
+  const placed = new Int32Array(n), ptype = new Int8Array(n);
+  const pos = new Int32Array(n + 1);
+  const bx0 = new Int16Array(n + 1), bx1 = new Int16Array(n + 1), by0 = new Int16Array(n + 1), by1 = new Int16Array(n + 1);
+  const remT = new Int32Array(counts);
+  const score = new Int32Array(2); // [신속, 화상]
+  const GS = GAIN.map((r) => r.map((g) => g[0])), GB = GAIN.map((r) => r.map((g) => g[1]));
+  // Upper bound on 신속 a not-yet-placed owner can still collect: per zone cell one distinct intruder.
+  const zoneLen = PIECE_DEFS.map((d) => d.zone.length);
+  const maxGS = GS.map((row) => Math.max(...row)); // best 신속 one intruder can give each owner type
+  const futureOwnerMax = [0, 1, 2].map((t) => {
+    // best 신속 from intruders, choosing the most valuable intruder types available
+    const gains = [];
+    for (let q = 0; q < NT; q++) for (let k = 0; k < counts[q] - (q === t ? 1 : 0); k++) gains.push(GS[t][q]);
+    gains.sort((a, b) => b - a);
+    return gains.slice(0, zoneLen[t]).reduce((s, g) => s + g, 0);
+  });
+
+  const res = { best: -1, items: new Map(), fresh: [], maxDropped: -1 };
+  let extT = -1;
+  const stats = { nodes: 0, leaves: 0, version: 0 };
+
+  // ---- 단계별 고정 이득 상한 ----
+  // 불 정령은 신속을 "남의 구역에 들어가서"만 준다(불 정령 구역은 신속 0, 불끼리도 0).
+  // 그래서 바람·정령석이 정해지면 불 후보 자리마다 얻는 신속이 고정되고, 남은 불 r개의 신속은
+  // "아직 고를 수 있는 후보(직전 불보다 뒤 앵커) 중 이득 상위 r개 합"을 넘지 못한다(불끼리 겹침은 무시).
+  // 정령석 단계도 바람이 정해지면 후보 칸마다 고정 상한이 생긴다. 이득은 "들어가는 쪽"에서 한 번만 센다.
+  const nF = counts[1], F0 = n - nF, S0 = phases[0][0] === 0 ? counts[0] : 0, nS = counts[2];
+  const fireStatic = GS[1].every((g) => g === 0);
+  // 두 상한 모두 "불 정령이 마지막 단계", 정령석 상한은 추가로 "바람 → 정령석 → 불" 순서를 가정한다.
+  const fireLast = nF > 0 && phaseOfType[1] === phases.length - 1;
+  const useF = fireStatic && fireLast;
+  const useS = fireStatic && nS > 0 && S0 > 0 && phaseOfType[2] === 1 && (nF === 0 || fireLast);
+  const fCovS = new Int32Array(C + 1);             // 칸 → 그 칸을 덮는 불 후보 목록 (fCov)
+  let fCov = new Int32Array(0);
+  if (useF) {
+    const byCell = Array.from({ length: C }, () => []);
+    for (let ci = 0; ci < NC; ci++) if (cT[ci] === 1) for (let k = 0; k < cCellN[ci]; k++) byCell[cCells[ci * 3 + k]].push(ci);
+    const flat = [];
+    for (let c = 0; c < C; c++) { fCovS[c] = flat.length; flat.push(...byCell[c]); }
+    fCovS[C] = flat.length; fCov = Int32Array.from(flat);
+  }
+  const fSeen = new Int32Array(NC), fOwn = new Int32Array(NC), fG = new Int32Array(NC), fOK = new Uint8Array(NC);
+  const fIdx = new Int32Array(NC), fSuf = new Int32Array((NC + 1) * (nF + 1));
+  const sIdx = new Int32Array(NC), sG = new Int32Array(NC), sSuf = new Int32Array((NC + 1) * (nS + 1));
+  const topBuf = new Int32Array(Math.max(nF, nS) + 1);
+  let fScan = 0, fM = 0, sM = 0, sFireW = 0;
+  // 바람·정령석이 놓이거나 빠지면 fVer, 바람이 바뀌면 sVer가 바뀐다. 표는 버전이 다를 때만 다시 만든다.
+  let fVer = 0, fTopVer = -1, fSufVer = -1, sVer = 0, sBuiltVer = -1;
+
+  // 상위 k개를 내림차순으로 topBuf에 유지. 새 길이를 돌려준다.
+  function pushTop(len, k, g) {
+    if (len === k && g <= topBuf[k - 1]) return len;
+    let p = len < k ? len++ : k - 1;
+    while (p > 0 && topBuf[p - 1] < g) { topBuf[p] = topBuf[p - 1]; p--; }
+    topBuf[p] = g;
+    return len;
+  }
+  // 앵커 순으로 정렬된 idx[0..m)의 이득 g로 접미 상위합 표 suf[i*(k+1)+r] = idx[i..] 중 상위 r개 합
+  function buildSuffix(idx, g, m, k, suf) {
+    const K = k + 1; let len = 0;
+    for (let r = 0; r < K; r++) suf[m * K + r] = 0;
+    for (let i = m - 1; i >= 0; i--) {
+      len = pushTop(len, k, g[idx[i]]);
+      let acc = 0;
+      for (let r = 1; r < K; r++) { if (r <= len) acc += topBuf[r - 1]; suf[i * K + r] = acc; }
+    }
+  }
+  function sufQuery(idx, m, suf, k, lo, r) {
+    let a = 0, b = m;
+    while (a < b) { const md = (a + b) >> 1; if (idx[md] < lo) a = md + 1; else b = md; }
+    return suf[a * (k + 1) + r];
+  }
+  // 다음 조각이 고를 수 있는 첫 후보 번호(같은 단계 직전 조각의 앵커 다음)
+  function nextLo(depth, first) {
+    if (depth === first) return 0;
+    const na = cAnc[placed[depth - 1]] + 1;
+    return na < C ? aStart[na] : NC;
+  }
+  // 놓인 조각 placed[0..upto) 중 불에게 신속을 주는 주인의 빈 구역 칸을 덮는 불 후보와 그 이득을 fIdx/fG에 모은다.
+  // placed[0..upto)만 본다: 그 조각들의 점유 영역으로 맵에 못 들어가는 후보와 그 조각들에 막힌 후보만 뺀다.
+  // (더 깊이 놓인 조각까지 보면, prefix 때문에 표가 늦게 만들어질 때 형제 가지에 틀린 표가 남는다.)
+  const blocked = (z, upto) => { const o = occ[z]; return o >= 0 && o < upto; };
+  function scanFire(upto) {
+    fScan++; fM = 0;
+    const xLo = bx1[upto] - W + 1, xHi = bx0[upto] + W - 1, yLo = by1[upto] - H + 1, yHi = by0[upto] + H - 1;
+    for (let d = 0; d < upto; d++) {
+      const ci = placed[d], g = GS[cT[ci]][1];
+      if (!g) continue;
+      for (let k = 0, m = cZoneN[ci]; k < m; k++) {
+        const z = cZone[ci * 4 + k];
+        if (blocked(z, upto)) continue;
+        for (let j = fCovS[z], e = fCovS[z + 1]; j < e; j++) {
+          const f = fCov[j];
+          if (fSeen[f] !== fScan) {
+            fSeen[f] = fScan; fOwn[f] = -1; fG[f] = 0;
+            let ok = cMinX[f] >= xLo && cMaxX[f] <= xHi && cMinY[f] >= yLo && cMaxY[f] <= yHi;
+            for (let q = 0; ok && q < cCellN[f]; q++) if (blocked(cCells[f * 3 + q], upto)) ok = false;
+            fOK[f] = ok ? 1 : 0;
+            if (ok) fIdx[fM++] = f;
+          }
+          if (fOK[f] && fOwn[f] !== d) { fOwn[f] = d; fG[f] += g; }
+        }
+      }
+    }
+  }
+  // 불 단계: 남은 불 정령이 더 얻을 수 있는 신속 상한
+  function fireBound(depth) {
+    const rem = n - depth;
+    if (fTopVer !== fVer) { scanFire(F0); fTopVer = fVer; fSufVer = -1; }
+    if (depth === F0) {                              // 첫 불: 정렬 없이 상위 합만 (대부분 여기서 잘림)
+      let len = 0;
+      for (let i = 0; i < fM; i++) len = pushTop(len, rem, fG[fIdx[i]]);
+      let acc = 0; for (let k = 0; k < len; k++) acc += topBuf[k];
+      return acc;
+    }
+    if (fSufVer !== fVer) { fIdx.subarray(0, fM).sort(); buildSuffix(fIdx, fG, fM, nF, fSuf); fSufVer = fVer; }
+    return sufQuery(fIdx, fM, fSuf, nF, nextLo(depth, F0), rem);
+  }
+  // 정령석 단계 표: 바람을 다 놓은 시점(S0) 기준으로 만든다.
+  //   sG[후보] = 그 칸을 덮는 바람 구역 이득 + 정령석 구역 이득 × 쓸 수 있는 대각 칸 수
+  //   sFireW  = 바람 구역만 보고 계산한 불 이득 상위 nF개 합
+  function buildStone() {
+    const xLo = bx1[S0] - W + 1, xHi = bx0[S0] + W - 1, yLo = by1[S0] - H + 1, yHi = by0[S0] + H - 1;
+    const inWin = (v) => { const x = v % VW, y = (v / VW) | 0; return x >= xLo && x <= xHi && y >= yLo && y <= yHi; };
+    sM = 0;
+    for (let ci = 0; ci < NC; ci++) {
+      if (cT[ci] !== 2) continue;
+      const z0 = cCells[ci * 3];
+      if (blocked(z0, S0) || !inWin(z0)) continue;
+      let v = 0;
+      for (let d = 0; d < S0; d++) {
+        const p = placed[d];
+        for (let k = 0, m = cZoneN[p]; k < m; k++) if (cZone[p * 4 + k] === z0) { v += GS[cT[p]][2]; break; }
+      }
+      let diag = 0;
+      for (let k = 0, m = cZoneN[ci]; k < m; k++) if (inWin(cZone[ci * 4 + k])) diag++;
+      v += maxGS[2] * Math.min(diag, n - 1);
+      sG[ci] = v; sIdx[sM++] = ci;
+    }
+    buildSuffix(sIdx, sG, sM, nS, sSuf);
+    sFireW = 0;
+    if (nF > 0) {
+      scanFire(S0); fTopVer = -1;                 // fIdx/fG를 빌려 썼으므로 불 표는 다시 만들게 한다
+      let len = 0;
+      for (let i = 0; i < fM; i++) len = pushTop(len, nF, fG[fIdx[i]]);
+      for (let k = 0; k < len; k++) sFireW += topBuf[k];
+    }
+    sBuiltVer = sVer;
+  }
+  // 정령석 단계: 남은 정령석·불 정령이 더 얻을 수 있는 신속 상한
+  function stoneBound(depth) {
+    if (sBuiltVer !== sVer) buildStone();
+    const rem = n - depth;
+    const xLo = bx1[depth] - W + 1, xHi = bx0[depth] + W - 1, yLo = by1[depth] - H + 1, yHi = by0[depth] + H - 1;
+    let b = 0;
+    for (let d = S0; d < depth; d++) {               // 놓인 정령석이 주인으로서 더 받을 수 있는 몫
+      const ci = placed[d]; let free = 0;
+      for (let k = 0, m = cZoneN[ci]; k < m; k++) {
+        if (occ[cZone[ci * 4 + k]] >= 0) continue;
+        const zx = cZoneX[ci * 4 + k], zy = cZoneY[ci * 4 + k];
+        if (zx < xLo || zx > xHi || zy < yLo || zy > yHi) continue;
+        free++;
+      }
+      b += maxGS[2] * Math.min(free, rem);
+    }
+    return b + sufQuery(sIdx, sM, sSuf, nS, nextLo(depth, S0), F0 - depth) + sFireW;
+  }
+
+  function place(d, ci) {
+    placed[d] = ci; const t = cT[ci]; ptype[d] = t; remT[t]--;
+    if (t !== 1) { fVer++; if (t === 0) sVer++; }
+    for (let k = 0, m = cCellN[ci]; k < m; k++) {
+      const cell = cCells[ci * 3 + k];
+      occ[cell] = d;
+      for (let i = 0, e = zOwnN[cell], b = cell * n; i < e; i++) {
+        const o = zOwn[b + i];
+        if (pair[o * n + d]++ === 0) { const to = ptype[o]; score[0] += GS[to][t]; score[1] += GB[to][t]; }
+      }
+    }
+    for (let k = 0, m = cZoneN[ci]; k < m; k++) {
+      const z = cZone[ci * 4 + k];
+      zOwn[z * n + zOwnN[z]++] = d;
+      const q = occ[z];
+      if (q >= 0 && pair[d * n + q]++ === 0) { const tq = ptype[q]; score[0] += GS[t][tq]; score[1] += GB[t][tq]; }
+    }
+    bx0[d + 1] = Math.min(bx0[d], cMinX[ci]); bx1[d + 1] = Math.max(bx1[d], cMaxX[ci]);
+    by0[d + 1] = Math.min(by0[d], cMinY[ci]); by1[d + 1] = Math.max(by1[d], cMaxY[ci]);
+  }
+  function unplace(d) {
+    const ci = placed[d], t = cT[ci];
+    if (t !== 1) { fVer++; if (t === 0) sVer++; }
+    for (let k = cZoneN[ci] - 1; k >= 0; k--) {
+      const z = cZone[ci * 4 + k];
+      zOwnN[z]--;
+      const q = occ[z];
+      if (q >= 0 && --pair[d * n + q] === 0) { const tq = ptype[q]; score[0] -= GS[t][tq]; score[1] -= GB[t][tq]; }
+    }
+    for (let k = 0, m = cCellN[ci]; k < m; k++) {
+      const cell = cCells[ci * 3 + k];
+      occ[cell] = -1;
+      for (let i = 0, e = zOwnN[cell], b = cell * n; i < e; i++) {
+        const o = zOwn[b + i];
+        if (--pair[o * n + d] === 0) { const to = ptype[o]; score[0] -= GS[to][t]; score[1] -= GB[to][t]; }
+      }
+    }
+    remT[t]++;
+  }
+
+  let thrT = -1, cutS = -1, cutSec = -1, cutArea = Infinity;
+  // ordering: 신속 desc, 화상 desc, area asc
+  const better = (p, q) => q.spd - p.spd || q.brn - p.brn || p.area - q.area;
+  function refreshThr() {
+    const nt = Math.max(res.best, extT);
+    if (nt > thrT) {
+      thrT = nt;
+      for (const [k, it] of res.items) if (it.spd < thrT) res.items.delete(k);
+    }
+  }
+
+  // ---- rotation symmetry breaking ----
+  // Once every phase-0 piece is placed, keep the branch only if that piece group is in its smallest
+  // orientation. 180 deg always maps a fitting layout onto a fitting one; 90/270 deg only on a square
+  // map. Symmetric groups tie and survive; the canonical key at the leaf removes what remains.
+  const phase0Count = phases[0].reduce((acc, t) => acc + counts[t], 0);
+  const symRots = W === H ? [1, 2, 3] : [2];
+  // rotO[t][oi][r]: orientation index after rotating by r*90 deg, and the offset of its new anchor
+  const rotO = orients.map((os) => os.map((o) => {
+    const outR = [];
+    let sh = o.shape, zn = o.zone;
+    for (let r = 0; r < 4; r++) {
+      const a = sh.slice().sort(cellCmp)[0];
+      const ns = JSON.stringify(sh.map(([x, y]) => [x - a[0], y - a[1]]).sort(cellCmp));
+      const nz = JSON.stringify(zn.map(([x, y]) => [x - a[0], y - a[1]]).sort(cellCmp));
+      const o2 = os.findIndex((q) => JSON.stringify(q.shape) === ns && JSON.stringify(q.zone) === nz);
+      outR.push({ o2, ax: a[0], ay: a[1] });
+      sh = sh.map(rot90); zn = zn.map(rot90);
+    }
+    return outR;
+  }));
+  const codeBuf = [new Float64Array(Math.max(1, n)), new Float64Array(Math.max(1, n))];
+  function groupCode(r, out) {
+    let ox = 0, oy = 0, first = true;
+    const xs = [], ys = [], ids = [];
+    for (let d = 0; d < phase0Count; d++) {
+      const ci = placed[d];
+      let x = cAnc[ci] % VW, y = (cAnc[ci] / VW) | 0;
+      for (let i = 0; i < r; i++) { const t = x; x = -y; y = t; }
+      const e = rotO[cT[ci]][list[ci].oi][r];
+      x += e.ax; y += e.ay;
+      xs.push(x); ys.push(y); ids.push(cT[ci] * 4 + e.o2);
+      if (first || y < oy || (y === oy && x < ox)) { ox = x; oy = y; first = false; }
+    }
+    for (let d = 0; d < phase0Count; d++) out[d] = ((ys[d] - oy) * 128 + (xs[d] - ox + 64)) * 16 + ids[d];
+    const v = out.subarray(0, phase0Count); v.sort();
+    return v;
+  }
+  function symOK() {
+    const c0 = groupCode(0, codeBuf[0]);
+    for (const r of symRots) {
+      const c1 = groupCode(r, codeBuf[1]);
+      for (let i = 0; i < phase0Count; i++) { if (c1[i] < c0[i]) return false; if (c1[i] > c0[i]) break; }
+    }
+    return true;
+  }
+
+  const slotPhase = new Int8Array(n + 1), slotFirst = new Uint8Array(n + 1);
+  {
+    let d = 0;
+    phases.forEach((p, pi) => { const cnt = p.reduce((s, t) => s + counts[t], 0); for (let i = 0; i < cnt; i++, d++) { slotPhase[d] = pi; slotFirst[d] = i === 0 ? 1 : 0; } });
+    slotPhase[n] = phases.length;
+  }
+
+  function canPrune(depth) {
+    // depth = pieces placed. Future pieces fill cells after `dead` (row-major) only within the last phase.
+    const rem = n - depth;
+    if (useS && depth >= S0 && depth < F0 && score[0] + stoneBound(depth) < thrT) return true;
+    if (useF && depth >= F0 && depth < n) return score[0] + fireBound(depth) < thrT;
+    let b = score[0];
+    if (rem > 0) {
+      const ph = slotPhase[depth];
+      const lastPhase = ph === phases.length - 1;
+      const dead = lastPhase && !slotFirst[depth] ? cAnc[placed[depth - 1]] : -1;
+      const xLo = bx1[depth] - W + 1, xHi = bx0[depth] + W - 1, yLo = by1[depth] - H + 1, yHi = by0[depth] + H - 1;
+      for (let d = 0; d < depth; d++) {
+        const ci = placed[d], t = cT[ci];
+        const g = maxGS[t];
+        if (!g) continue;                            // 이 종류의 구역은 신속을 주지 않음 (불 정령)
+        let free = 0;
+        for (let k = 0, m = cZoneN[ci]; k < m; k++) {
+          const z = cZone[ci * 4 + k];
+          if (z <= dead || occ[z] >= 0) continue;
+          const zx = cZoneX[ci * 4 + k], zy = cZoneY[ci * 4 + k];
+          if (zx < xLo || zx > xHi || zy < yLo || zy > yHi) continue;
+          free++;
+        }
+        b += g * Math.min(free, rem);
+      }
+      b += remT[0] * futureOwnerMax[0] + remT[2] * futureOwnerMax[2];
+    }
+    return b < thrT;
+  }
+
+  function leaf() {
+    stats.leaves++;
+    const x0 = bx0[n], y0 = by0[n];
+    const bw = bx1[n] - x0 + 1, bh = by1[n] - y0 + 1, area = bw * bh;
+    const s = score[0], sec = score[1];
+    if (s < thrT || (s === cutS && (sec < cutSec || (sec === cutSec && area >= cutArea)))) return;
+    if (s > res.best) { res.best = s; res.items.clear(); res.maxDropped = -1; cutS = -1; cutSec = -1; cutArea = Infinity; }
+    const snapshot = [];
+    for (let d = 0; d < n; d++) {
+      const c = list[placed[d]];
+      snapshot.push({ type: c.t, rot: c.rot, shape: c.cellsXY.map(([x, y]) => [x - x0, y - y0]), zone: c.zoneXY.map(([x, y]) => [x - x0, y - y0]) });
+    }
+    const ord = snapshot.map((p, i) => i).sort((i, j) => cellCmp(snapshot[i].shape[0], snapshot[j].shape[0]));
+    const inv = []; ord.forEach((o, i) => inv[o] = i);
+    const pieces = ord.map(i => snapshot[i]);
+    const key = canonicalKey(pieces);
+    if (res.items.has(key)) return;
+    // scoring pairs only: [owner, intruder]
+    const pairs = [];
+    for (let o = 0; o < n; o++) for (let q = 0; q < n; q++) {
+      if (pair[o * n + q] > 0 && (GS[ptype[o]][ptype[q]] || GB[ptype[o]][ptype[q]])) pairs.push([inv[o], inv[q]]);
+    }
+    const item = { key, s, spd: s, brn: sec, area, bw, bh, pieces, pairs };
+    res.items.set(key, item); res.fresh.push(item);
+    if (res.items.size > 2 * cap) {
+      const arr = [...res.items.values()].sort(better);
+      for (let i = cap; i < arr.length; i++) res.items.delete(arr[i].key);
+      if (arr[cap].spd > res.maxDropped) res.maxDropped = arr[cap].spd;
+      cutS = arr[cap - 1].spd; cutSec = arr[cap - 1].brn; cutArea = arr[cap - 1].area;
+    }
+    stats.version++;
+    refreshThr();
+  }
+
+  function range(d) {
+    if (d === 0) return [aStart[rootAnchor], aStart[rootAnchor + 1]];
+    let lo;
+    if (slotFirst[d]) {
+      const r0 = Math.max(0, by1[d] - H + 1);
+      lo = aStart[r0 * VW];
+    } else { const na = cAnc[placed[d - 1]] + 1; lo = na < C ? aStart[na] : NC; }
+    const r1 = Math.min(VH - 1, by0[d] + H - 1);
+    return [lo, aStart[(r1 + 1) * VW] ?? NC];
+  }
+  function fits(d, ci) {
+    const t = cT[ci];
+    if (remT[t] === 0 || phaseOfType[t] !== slotPhase[d]) return false;
+    if (d > 0) {
+      const nx0 = Math.min(bx0[d], cMinX[ci]), nx1 = Math.max(bx1[d], cMaxX[ci]);
+      if (nx1 - nx0 + 1 > W) return false;
+      const ny0 = Math.min(by0[d], cMinY[ci]), ny1 = Math.max(by1[d], cMaxY[ci]);
+      if (ny1 - ny0 + 1 > H) return false;
+    } else if (cMaxX[ci] - cMinX[ci] + 1 > W || cMaxY[ci] - cMinY[ci] + 1 > H) return false;
+    for (let k = 0, m = cCellN[ci], b3 = ci * 3; k < m; k++) if (occ[cCells[b3 + k]] >= 0) return false;
+    return true;
+  }
+
+  let d = 0, done = false, fixed = 0;
+  const needCells = counts.reduce((s, c, t) => s + c * PIECE_DEFS[t].shape.length, 0);
+  bx0[0] = 32767; bx1[0] = -32768; by0[0] = 32767; by1[0] = -32768;
+  const hi = new Int32Array(n + 1);
+  // 같은 맵·개수로 다른 prefix를 다시 탐색한다. 솔버를 새로 만들지 않아 준비 비용과 JIT 워밍업을 아낀다.
+  function reset(pre) {
+    while (d > 0) { d--; unplace(d); }
+    res.best = -1; res.items.clear(); res.fresh.length = 0; res.maxDropped = -1;
+    thrT = -1; extT = -1; cutS = -1; cutSec = -1; cutArea = Infinity;
+    fixed = pre ? pre.length : 0; done = false;
+    if (n === 0 || needCells > W * H) { done = true; return; }
+    for (let i = 0; i < fixed; i++) place(i, pre[i]);
+    d = fixed;
+    if (d < n) { const r = range(d); pos[d] = r[0]; hi[d] = r[1]; }
+  }
+  reset(prefix);
+
+  function childList() {
+    const out = [];
+    if (done || d >= n) return out;
+    for (let ci = pos[d]; ci < hi[d]; ci++) {
+      if (!fits(d, ci)) continue;
+      if (d + 1 === phase0Count) { place(d, ci); const ok = symOK(); unplace(d); if (!ok) continue; }
+      out.push(ci);
+    }
+    return out;
+  }
+
+  function step(budget) {
+    while (!done && budget-- > 0) {
+      if (d === n) { leaf(); if (d === fixed) { done = true; break; } d--; unplace(d); continue; }
+      let ci = pos[d], found = -1;
+      const lim = hi[d];
+      for (; ci < lim; ci++) {
+        if (!fits(d, ci)) continue;
+        stats.nodes++;
+        place(d, ci);
+        if (canPrune(d + 1) || (d + 1 === phase0Count && !symOK())) { unplace(d); continue; }
+        found = ci; break;
+      }
+      if (found >= 0) {
+        pos[d] = found + 1;
+        d++;
+        if (d < n) { const r = range(d); pos[d] = r[0]; hi[d] = r[1]; }
+      } else {
+        if (d <= fixed) { done = true; break; }
+        d--; unplace(d);
+      }
+    }
+    return done;
+  }
+
+  function setExternal(T) { if (T > extT) { extT = T; refreshThr(); } }
+
+  // 완성된(또는 일부) 배치 pieces[{type, shape}]를 이 솔버의 prefix(후보 번호 목록)로 바꾼다.
+  // 단계 순서·같은 종류 안에서는 앵커 row-major 순으로 놓고, 첫 조각을 고정 칸(rootAnchor)에 맞춘다. 못 놓으면 null.
+  let candIndex = null;
+  function prefixOf(pieces) {
+    if (!candIndex) { candIndex = new Map(); list.forEach((c, i) => candIndex.set(c.t + '|' + c.cells.slice().sort((x, y) => x - y).join(','), i)); }
+    const anc = (p) => p.shape.reduce((m, c) => (cellCmp(c, m) < 0 ? c : m));
+    const ps = pieces.slice().sort((p, q) => (phaseOfType[p.type] - phaseOfType[q.type]) || cellCmp(anc(p), anc(q)));
+    const a0 = anc(ps[0]), ox = rootAnchor % VW - a0[0], oy = ((rootAnchor / VW) | 0) - a0[1];
+    const out = [];
+    for (const p of ps) {
+      const cells = [];
+      for (const [x, y] of p.shape) {
+        const X = x + ox, Y = y + oy;
+        if (X < 0 || Y < 0 || X >= VW || Y >= VH) return null;
+        cells.push(Y * VW + X);
+      }
+      const ci = candIndex.get(p.type + '|' + cells.sort((x, y) => x - y).join(','));
+      if (ci === undefined) return null;
+      out.push(ci);
+    }
+    return out;
+  }
+
+  return { step, isDone: () => done, result: res, stats, n, feasible: needCells <= W * H, setExternal, childList, reset, prefixOf };
+}
+
+// ===== 빠른 탐색 (최적 보장 없음) =====
+// 1단계: 바람 정령만으로 신속 최대 배치를 모두 찾는다.
+// 2단계: 1단계 배치마다 바람을 고정하고 불 정령을 더해, 신속 최대 → 그중 화상 최대 배치만 남긴다.
+// 3단계: 2단계 배치마다 바람·불을 고정하고 정령석을 더해, 같은 기준으로 남긴다.
+// 개수가 0인 종류의 단계는 건너뛴다. createSolver와 같은 step/result 인터페이스를 낸다.
+function createFastSolver({ w, h, counts, cap = 3000 }) {
+  const [a, b, c] = [0, 1, 2].map((t) => counts[t] || 0);
+  const stages = [{ counts: [a, 0, 0], order: [0] }];
+  if (b) stages.push({ counts: [a, b, 0], order: [0, 1] });
+  if (c) stages.push({ counts: [a, b, c], order: [0, 1, 2] });
+  const res = { best: -1, items: new Map(), fresh: [], maxDropped: -1 };
+  const stats = { nodes: 0, leaves: 0, version: 0, stage: 1, stages: stages.length, jobs: 0, jobsDone: 0 };
+  const rot = ([x, y]) => [-y, x];
+  let si = 0, solver = null, jobs = [null], ji = 0, running = false, done = false, nodeBase = 0;
+  let pool = new Map(), bestS = -1, bestB = -1, dropped = -1;
+  const better = (p, q) => q.spd - p.spd || q.brn - p.brn || p.area - q.area;
+
+  function newSolver(pre) {
+    const st = stages[si];
+    return createSolver({ w, h, counts: st.counts, order: st.order, cap, prefix: pre });
+  }
+  function collect() {
+    const r = solver.result;
+    if (r.maxDropped > dropped) dropped = r.maxDropped;
+    for (const it of r.items.values()) {
+      if (it.spd < bestS || (it.spd === bestS && it.brn < bestB)) continue;
+      if (it.spd > bestS || it.brn > bestB) { bestS = it.spd; bestB = it.brn; pool = new Map(); }
+      pool.set(it.key, it);
+    }
+    if (pool.size > 2 * cap) {
+      const arr = [...pool.values()].sort(better);
+      pool = new Map(arr.slice(0, cap).map((i) => [i.key, i]));
+      dropped = Math.max(dropped, bestS);
+    }
+  }
+  // 다음 단계 작업: 남은 배치마다 그대로, 그리고 직사각형 맵이면 90° 돌린 모양이 맵에 들어갈 때 그것도 넣는다.
+  // (180°는 맵이 같으므로 결과가 회전 관계라 생략. 정사각형 맵은 90°도 같은 이유로 생략.)
+  function nextStage() {
+    const layouts = [...pool.values()];
+    si++; stats.stage = si + 1;
+    pool = new Map(); bestS = -1; bestB = -1;
+    const probe = newSolver(null);
+    jobs = [];
+    for (const it of layouts) {
+      const vars = [it.pieces];
+      if (w !== h) {
+        const r = it.pieces.map((p) => ({ type: p.type, shape: p.shape.map(rot) }));
+        if (it.bh <= w && it.bw <= h) vars.push(r);
+      }
+      for (const v of vars) { const pre = probe.prefixOf(v); if (pre) jobs.push(pre); }
+    }
+    solver = probe; ji = 0; running = false;
+    stats.jobs += jobs.length;
+  }
+  function step(budget) {
+    while (!done && budget > 0) {
+      if (!running) {
+        if (ji >= jobs.length) {
+          if (si + 1 < stages.length && pool.size) { nextStage(); continue; }
+          finish(); break;
+        }
+        const pre = jobs[ji++];
+        if (solver) solver.reset(pre); else solver = newSolver(pre);
+        nodeBase = solver.stats.nodes;
+        solver.setExternal(bestS);
+        running = true;
+      }
+      const before = solver.stats.nodes;
+      const fin = solver.step(Math.min(budget, 50000));
+      budget -= Math.max(1, solver.stats.nodes - before);
+      stats.nodes += solver.stats.nodes - before;
+      if (fin) { collect(); running = false; stats.jobsDone++; }
+    }
+    return done;
+  }
+  function finish() {
+    const arr = [...pool.values()].sort(better);
+    if (arr.length > cap) dropped = Math.max(dropped, bestS);
+    res.best = arr.length ? bestS : -1;
+    res.maxDropped = dropped;
+    for (const it of arr.slice(0, cap)) { res.items.set(it.key, it); res.fresh.push(it); }
+    stats.leaves = res.items.size; stats.version++;
+    done = true;
+  }
+  return { step, isDone: () => done, result: res, stats, n: a + b + c, feasible: a * 2 + b * 3 + c <= w * h, setExternal: () => {}, childList: () => [], reset: () => {} };
+}
+
+
+
+// ===== worker body (runs in a Web Worker, or on the main thread as a fallback) =====
+function workerBody(ctx) {
+  let cfg = null, cur = null, solver = null;
+  const ext = [-1, -1, -1];
+  ctx.onmessage = (e) => {
+    const m = e.data;
+    if (m.type === 'ping') ctx.postMessage({ type: 'pong' });
+    else if (m.type === 'init') { cfg = m.cfg; ext.fill(-1); solver = null; }
+    else if (m.type === 'thr') { ext[m.k] = Math.max(ext[m.k], m.T); if (cur && cur.k === m.k) cur.s.setExternal(ext[m.k]); }
+    else if (m.type === 'task') {
+      // 작업마다 솔버를 새로 만들면 준비·JIT 비용이 탐색보다 커지므로 하나를 재사용한다
+      const pre = m.prefix.length ? m.prefix : null;
+      if (cfg.fast) solver = createFastSolver({ w: cfg.w, h: cfg.h, counts: cfg.counts, cap: cfg.cap });
+      else if (solver) solver.reset(pre);
+      else solver = createSolver({ w: cfg.w, h: cfg.h, counts: cfg.counts, cap: cfg.cap, prefix: pre });
+      const s = solver;
+      s.setExternal(ext[m.k]);
+      cur = { id: m.id, k: m.k, s, nodes: s.stats.nodes };
+      loop();
+    }
+  };
+  function flush(c) {
+    const r = c.s.result;
+    if (r.fresh.length) {
+      // only send layouts that can still be shown
+      const T = Math.max(r.best, ext[c.k]);
+      const items = r.fresh.filter((it) => it.spd >= T && r.items.has(it.key));
+      r.fresh.length = 0;
+      if (items.length) ctx.postMessage({ type: 'items', k: c.k, items, maxDropped: r.maxDropped });
+    }
+  }
+  function loop() {
+    if (ctx.dead || !cur) return;
+    const c = cur;
+    const t0 = Date.now();
+    let done = false;
+    do { done = c.s.step(50000); } while (!done && Date.now() - t0 < 40);
+    flush(c);
+    const nd = c.s.stats.nodes - c.nodes; c.nodes = c.s.stats.nodes;
+    if (done) { cur = null; ctx.postMessage({ type: 'done', id: c.id, nodes: nd, k: c.k, maxDropped: c.s.result.maxDropped }); }
+    else { ctx.postMessage({ type: 'progress', nodes: nd }); setTimeout(loop, 0); }
+  }
+}
+
+function PIECE_DEFS_SRC() {
+  return 'const PIECE_DEFS = ' + JSON.stringify(PIECE_DEFS) + ';\nconst NT = PIECE_DEFS.length;\nconst GAIN = ' + JSON.stringify(GAIN) + ';\nconst rot90 = ' + rot90.toString() + ';\nconst cellCmp = ' + cellCmp.toString() + ';';
+}
+
+function makeRealWorker() {
+  const src = [PIECE_DEFS_SRC(), orientations.toString(), canonicalKey.toString(), createSolver.toString(), createFastSolver.toString(), workerBody.toString(), 'workerBody(self);'].join('\n');
+  const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+  return new Worker(url);
+}
+function makeFakeWorker() {
+  const fake = { onmessage: null, onerror: null };
+  const ctx = { dead: false, onmessage: null, postMessage: (m) => setTimeout(() => fake.onmessage && fake.onmessage({ data: m }), 0) };
+  workerBody(ctx);
+  fake.postMessage = (m) => setTimeout(() => !ctx.dead && ctx.onmessage({ data: m }), 0);
+  fake.terminate = () => { ctx.dead = true; };
+  return fake;
+}
+
+let workerMode = null; // 'real' | 'fake'
+function detectWorkers() {
+  return new Promise((resolve) => {
+    let w;
+    try { w = makeRealWorker(); } catch (e) { return resolve('fake'); }
+    const t = setTimeout(() => { try { w.terminate(); } catch (e) {} resolve('fake'); }, 1500);
+    w.onmessage = (e) => { if (e.data.type === 'pong') { clearTimeout(t); w.terminate(); resolve('real'); } };
+    w.onerror = () => { clearTimeout(t); try { w.terminate(); } catch (e) {} resolve('fake'); };
+    w.postMessage({ type: 'ping' });
+  });
+}
+
+// ===== UI =====
+const $ = (id) => document.getElementById(id);
+const TYPE_CLS = ['w', 'f', 's'];
+let run = null;
+const CRITS = [0];        // single criterion: 신속
+const STORE_CAP = 3000;   // layouts kept per criterion
+const page = [0, 0, 0];
+
+function readInputs() {
+  const v = (id, lo, hi) => { const x = Math.floor(Number($(id).value)); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : lo; };
+  return { w: v('in-w', 1, 12), h: v('in-h', 1, 12), a: v('in-a', 0, 12), b: v('in-b', 0, 12), c: v('in-c', 0, 12) };
+}
+function pageSize() {
+  const x = Math.floor(Number($('in-n').value));
+  return Number.isFinite(x) ? Math.min(60, Math.max(1, x)) : 12;
+}
+
+function critActive(cfg, k) { return cfg.counts[0] > 0; }
+function scoreOf(it) { return it.spd; }
+// sort: 신속 desc -> 화상 desc -> area asc
+const ORDER_TEXT = ['신속 → 화상 → 점유 넓이 작은 순'];
+function itemCmp() { return (p, q) => q.spd - p.spd || q.brn - p.brn || p.area - q.area || (p.key < q.key ? -1 : p.key > q.key ? 1 : 0); }
+
+// Split each criterion's search tree into prefixes so several threads can share the work.
+function buildTasks(cfg, perCrit) {
+  const tasks = [];
+  for (const k of CRITS) {
+    if (!critActive(cfg, k)) continue;
+    let frontier = [[]];
+    if (cfg.fast) { tasks.push({ k, prefix: [] }); continue; } // 빠른 탐색은 단계가 앞 단계 결과에 의존해 한 작업으로 돈다
+    const maxDepth = perCrit > 1 && cfg.n >= 5 ? Math.min(cfg.n - 1, 3) : 0;
+    for (let depth = 0; depth < maxDepth && frontier.length < perCrit; depth++) {
+      const next = [];
+      for (const p of frontier) {
+        const s = createSolver({ w: cfg.w, h: cfg.h, counts: cfg.counts, prefix: p.length ? p : null });
+        for (const c of s.childList()) next.push([...p, c]);
+      }
+      frontier = next;
+    }
+    frontier.forEach((p) => tasks.push({ k, prefix: p }));
+  }
+  return tasks;
+}
+
+async function start() {
+  if (run) return;
+  const inp = readInputs();
+  ['w', 'h', 'a', 'b', 'c'].forEach((k) => { $('in-' + k).value = inp[k]; });
+  $('msg').textContent = '';
+  const n = inp.a + inp.b + inp.c;
+  const fast = $('opt-fast').checked;
+  const cfg = { w: inp.w, h: inp.h, counts: [inp.a, inp.b, inp.c], n, cap: STORE_CAP, fast };
+  const need = inp.a * 2 + inp.b * 3 + inp.c;
+  clearBoards('결과 없음');
+  $('res-label').textContent = `맵 ${inp.w}×${inp.h} · 바람 정령 ${inp.a} · 불 정령 ${inp.b} · 정령석 ${inp.c}${fast ? ' · 빠른 탐색' : ''}`;
+  if (inp.a === 0) { $('res-title').textContent = '바람 정령이 없습니다'; $('msg').textContent = '신속을 계산하려면 바람 정령 a를 1 이상으로 입력하세요.'; return; }
+  if (need > inp.w * inp.h) { $('res-title').textContent = '배치 불가'; $('msg').textContent = `조각이 차지하는 칸(${need})이 맵 넓이(${inp.w * inp.h})보다 큽니다.`; return; }
+
+  if (!workerMode) workerMode = await detectWorkers();
+  const threads = workerMode === 'real' ? Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 4) - 1)) : 1;
+  const tasks = buildTasks(cfg, threads > 1 ? threads * 24 : 1);
+
+  page.fill(0);
+  run = {
+    cfg, t0: performance.now(), nodes: 0, tasks, next: 0, done: 0, workers: [], threads,
+    G: [0, 1, 2].map(() => ({ best: -1, T: -1, items: new Map(), sorted: [], sentT: -2, maxDropped: -1 })),
+    dirty: true, finished: false,
+  };
+  $('run').disabled = true; $('stop').disabled = false;
+  $('res-title').textContent = '탐색 중…';
+
+  if (tasks.length === 0) { finish(false); return; }
+  for (let i = 0; i < Math.min(threads, tasks.length); i++) {
+    const wk = workerMode === 'real' ? makeRealWorker() : makeFakeWorker();
+    wk.onmessage = (e) => onWorkerMsg(wk, e.data);
+    wk.onerror = (e) => { $('msg').textContent = '계산 중 오류가 발생했습니다: ' + (e.message || e); stop(); };
+    wk.postMessage({ type: 'init', cfg });
+    run.workers.push(wk);
+    assign(wk);
+  }
+  tick();
+}
+
+function assign(wk) {
+  if (run.next >= run.tasks.length) { wk.idle = true; return; }
+  wk.idle = false;
+  wk.postMessage({ type: 'task', id: run.next, k: run.tasks[run.next].k, prefix: run.tasks[run.next].prefix });
+  run.next++;
+}
+
+function onWorkerMsg(wk, m) {
+  if (!run || run.finished) return;
+  if (m.type === 'progress') run.nodes += m.nodes;
+  else if (m.type === 'items') mergeList(m.k, m.items, m.maxDropped);
+  else if (m.type === 'done') {
+    run.nodes += m.nodes; run.done++;
+    if (m.maxDropped > run.G[m.k].maxDropped) { run.G[m.k].maxDropped = m.maxDropped; run.dirty = true; }
+    assign(wk);
+    if (run.done >= run.tasks.length) finish(false);
+  }
+}
+
+// Keep every layout with the maximum score (all ties).
+function mergeList(k, list, maxDropped) {
+  const g = run.G[k];
+  if (maxDropped > g.maxDropped) g.maxDropped = maxDropped;
+  let changed = false;
+  for (const it of list) {
+    if (it.s < g.best) continue;
+    if (it.s > g.best) { g.best = it.s; g.items = new Map(); changed = true; }
+    if (!g.items.has(it.key)) { g.items.set(it.key, it); changed = true; }
+  }
+  if (!changed) return;
+  let arr = [...g.items.values()].sort(itemCmp(k));
+  if (arr.length > STORE_CAP) {
+    if (arr[STORE_CAP].s > g.maxDropped) g.maxDropped = arr[STORE_CAP].s;
+    arr = arr.slice(0, STORE_CAP);
+    g.items = new Map(arr.map((i) => [i.key, i]));
+  }
+  g.sorted = arr;
+  if (g.best > g.sentT) {
+    g.sentT = g.best;
+    for (const wk of run.workers) wk.postMessage({ type: 'thr', k, T: g.best });
+  }
+  run.dirty = true;
+}
+
+function tick() {
+  if (!run) return;
+  const el = (performance.now() - run.t0) / 1000;
+  const frac = run.tasks.length ? run.done / run.tasks.length : 1;
+  $('bar').style.width = (frac * 100).toFixed(1) + '%';
+  $('st-left').textContent = run.finished ? (run.stopped ? '중단됨 (부분 결과)' : '완료') : `탐색 중 · ${workerMode === 'real' ? run.threads + '개 스레드' : '단일 스레드'}`;
+  $('st-right').textContent = `${fmt(run.nodes)} 노드 · ${el.toFixed(1)}s`;
+  if (run.dirty) { run.dirty = false; renderBoards(); }
+  if (!run.finished) setTimeout(tick, 250);
+}
+
+function finish(stopped) {
+  if (!run) return;
+  run.finished = true; run.stopped = stopped;
+  for (const wk of run.workers) try { wk.terminate(); } catch (e) {}
+  run.dirty = true;
+  tick();
+  const anyFound = run.G.some((g) => g.best >= 0);
+  if (!anyFound && !stopped) { $('res-title').textContent = '배치 불가'; $('msg').textContent = '모든 조각을 겹치지 않게 맵 안에 넣을 수 있는 배치가 없습니다.'; }
+  else $('res-title').textContent = stopped ? '탐색 중단됨 · 아래는 지금까지 찾은 최선' : run.cfg.fast ? '빠른 탐색 완료 · 최적이 아닐 수 있음' : '전수 탐색 완료';
+  $('res-meta').textContent = `${fmt(run.nodes)} 노드 · ${((performance.now() - run.t0) / 1000).toFixed(2)}s`;
+  $('run').disabled = false; $('stop').disabled = true;
+  last = run; run = null;
+}
+function stop() { if (run) finish(true); }
+let last = null;
+
+function fmt(x) { return x >= 1e9 ? (x / 1e9).toFixed(2) + 'G' : x >= 1e6 ? (x / 1e6).toFixed(1) + 'M' : x >= 1e3 ? (x / 1e3).toFixed(1) + 'k' : String(x); }
+
+function clearBoards(text = '조각 개수를 입력하고 시뮬레이션 실행을 누르면 결과가 여기에 표시됩니다.') {
+  for (const k of CRITS) {
+    const box = $('cards-' + k); box.innerHTML = '';
+    $('pager-' + k).innerHTML = '';
+    const e = document.createElement('div'); e.className = 'empty'; e.textContent = text; box.appendChild(e);
+    $('best-' + k).textContent = '—'; $('meta-' + k).textContent = '';
+  }
+  $('res-meta').textContent = '';
+}
+
+function renderBoards() {
+  const r = run || last; if (!r) return;
+  for (const k of CRITS) {
+    const g = r.G[k];
+    const box = $('cards-' + k), pager = $('pager-' + k);
+    box.innerHTML = ''; pager.innerHTML = '';
+    $('best-' + k).textContent = g.best >= 0 ? g.best : '—';
+    const trunc = g.best >= 0 && g.maxDropped >= g.best;
+    $('meta-' + k).textContent = g.sorted.length
+      ? `신속 ${g.best} · ${g.sorted.length}개 · 정렬: ${ORDER_TEXT[k]}` + (trunc ? ` · 저장 한도 ${STORE_CAP}개 도달로 일부만 표시` : '')
+      : '';
+    if (!critActive(r.cfg, k)) { box.appendChild(emptyBox('바람 정령이 없어 신속은 계산하지 않습니다.')); continue; }
+    if (!g.sorted.length) { box.appendChild(emptyBox(r.finished ? '해당 배치 없음' : '탐색 중…')); continue; }
+    const PAGE = pageSize();
+    const pages = Math.ceil(g.sorted.length / PAGE);
+    page[k] = Math.min(page[k], pages - 1);
+    const from = page[k] * PAGE;
+    g.sorted.slice(from, from + PAGE).forEach((it, i) => box.appendChild(card(it, from + i, r.cfg, scoreOf(it, k), g.best)));
+    if (pages > 1) buildPager(pager, k, pages);
+  }
+}
+function emptyBox(text) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = text; return e; }
+function buildPager(el, k, pages) {
+  const go = (p) => { page[k] = Math.max(0, Math.min(pages - 1, p)); renderBoards(); };
+  const mk = (label, p, disabled, cur) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = disabled;
+    if (cur) { b.className = 'cur'; b.setAttribute('aria-current', 'page'); }
+    b.addEventListener('click', () => go(p)); return b;
+  };
+  el.appendChild(mk('이전', page[k] - 1, page[k] === 0));
+  // compact page list: first, last, and a window around the current page
+  const shown = new Set([0, pages - 1]);
+  for (let p = page[k] - 2; p <= page[k] + 2; p++) if (p >= 0 && p < pages) shown.add(p);
+  let prev = -1;
+  for (const p of [...shown].sort((a, b) => a - b)) {
+    if (p - prev > 1) { const s = document.createElement('span'); s.textContent = '…'; el.appendChild(s); }
+    el.appendChild(mk(String(p + 1), p, false, p === page[k]));
+    prev = p;
+  }
+  el.appendChild(mk('다음', page[k] + 1, page[k] === pages - 1));
+  const info = document.createElement('span'); info.className = 'mono';
+  const PAGE = pageSize();
+  info.textContent = `${page[k] * PAGE + 1}–${Math.min((page[k] + 1) * PAGE, run ? run.G[k].sorted.length : last.G[k].sorted.length)} / ${(run || last).G[k].sorted.length}`;
+  el.appendChild(info);
+}
+
+// ----- drawing -----
+const CS = 22;
+function svgEl(tag, attrs, parent) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+// pieces: [{type, shape:[[x,y]], zone:[[x,y]]}], view: {x0,y0,x1,y1} inclusive cell range, map {w,h} at origin
+function drawLayout(pieces, view, map, opts = {}) {
+  const cols = view.x1 - view.x0 + 1, rows = view.y1 - view.y0 + 1;
+  const pad = 2;
+  const svg = svgEl('svg', { viewBox: `0 0 ${cols * CS + pad * 2} ${rows * CS + pad * 2}`, width: cols * CS + pad * 2, height: rows * CS + pad * 2, role: 'img' });
+  const X = (x) => pad + (x - view.x0) * CS, Y = (y) => pad + (y - view.y0) * CS;
+  const inMap = (x, y) => x >= 0 && y >= 0 && x < map.w && y < map.h;
+  for (let y = view.y0; y <= view.y1; y++) for (let x = view.x0; x <= view.x1; x++)
+    svgEl('rect', { x: X(x), y: Y(y), width: CS, height: CS, class: inMap(x, y) ? 'cellbg' : 'voidbg' }, svg);
+  svgEl('rect', { x: X(0), y: Y(0), width: map.w * CS, height: map.h * CS, class: 'mapedge' }, svg);
+
+  const owner = new Map();
+  pieces.forEach((p, i) => p.shape.forEach(([x, y]) => owner.set(x + ',' + y, i)));
+  const zoneLayer = svgEl('g', {}, svg);
+  pieces.forEach((p, i) => p.zone.forEach(([x, y]) => {
+    if (x < view.x0 || x > view.x1 || y < view.y0 || y > view.y1) return;
+    svgEl('rect', { x: X(x) + 3, y: Y(y) + 3, width: CS - 6, height: CS - 6, rx: 2, class: `zn ${TYPE_CLS[p.type]} z${i}` }, zoneLayer);
+  }));
+  const counters = [0, 0, 0];
+  pieces.forEach((p, i) => {
+    const g = svgEl('g', { class: 'piece p' + i, 'data-i': i }, svg);
+    p.shape.forEach(([x, y]) => svgEl('rect', { x: X(x), y: Y(y), width: CS, height: CS, class: 'pc ' + TYPE_CLS[p.type] }, g));
+    p.shape.forEach(([x, y]) => {
+      const edges = [[0, -1, X(x), Y(y), X(x) + CS, Y(y)], [0, 1, X(x), Y(y) + CS, X(x) + CS, Y(y) + CS], [-1, 0, X(x), Y(y), X(x), Y(y) + CS], [1, 0, X(x) + CS, Y(y), X(x) + CS, Y(y) + CS]];
+      for (const [dx, dy, x1, y1, x2, y2] of edges) if (owner.get((x + dx) + ',' + (y + dy)) !== i) svgEl('line', { x1, y1, x2, y2, class: 'edge' }, g);
+    });
+    const lab = p.label !== undefined ? p.label : (TYPE_CLS[p.type].toUpperCase() + (++counters[p.type]));
+    p._label = lab;
+    const [lx, ly] = p.shape[0];
+    const t = svgEl('text', { x: X(lx) + CS / 2, y: Y(ly) + CS / 2 + 3.5, 'text-anchor': 'middle', class: 'pl' }, g);
+    t.textContent = lab;
+  });
+  const topLayer = svgEl('g', {}, svg);
+  pieces.forEach((p, i) => {
+    // one highlighted cell per intruding piece: the zone cell nearest the top-left (row-major first)
+    const pick = new Map();
+    for (const c of p.zone) {
+      const q = owner.get(c[0] + ',' + c[1]);
+      if (q === undefined || q === i) continue;
+      const gn = GAIN[p.type][pieces[q].type];
+      if (!gn[0] && !gn[1]) continue;           // only pairs that give points
+      const prev = pick.get(q);
+      if (!prev || c[1] < prev[1] || (c[1] === prev[1] && c[0] < prev[0])) pick.set(q, c);
+    }
+    const chosen = new Set([...pick.values()].map((c) => c[0] + ',' + c[1]));
+    p.zone.forEach(([x, y]) => {
+      if (x < view.x0 || x > view.x1 || y < view.y0 || y > view.y1) return;
+      svgEl('rect', { x: X(x) + 3, y: Y(y) + 3, width: CS - 6, height: CS - 6, rx: 2, class: `zt ${TYPE_CLS[p.type]} z${i}` + (chosen.has(x + ',' + y) ? ' occ' : '') }, topLayer);
+    });
+  });
+  if (opts.bbox) svgEl('rect', { x: X(opts.bbox[0]) - 1, y: Y(opts.bbox[1]) - 1, width: opts.bbox[2] * CS + 2, height: opts.bbox[3] * CS + 2, class: 'bbox' }, svg);
+  return svg;
+}
+
+// Pick the rotation + translation that keeps every piece in the map and brings as many
+// interaction-zone cells as possible inside it (ties: no rotation, then closest to top-left).
+const rotCW = ([x, y]) => [-y, x];
+const rotPieces = (ps) => ps.map((p) => ({ type: p.type, rot: (p.rot + 90) % 360, shape: p.shape.map(rotCW), zone: p.zone.map(rotCW) }));
+// 정해진 방향의 조각들을 맵 안에서 상호작용 구역이 가장 많이 들어오게 평행이동할 자리를 찾는다.
+// 동률이면 leftFirst=false는 위쪽 → 왼쪽, true는 왼쪽 → 위쪽 순으로 앞선 자리를 고른다. 맵에 안 들어가면 null.
+function bestShift(ps, cfg, leftFirst) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of ps) for (const [x, y] of p.shape) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+  if (bw > cfg.w || bh > cfg.h) return null;
+  const zones = ps.flatMap((p) => p.zone.map(([x, y]) => [x - x0, y - y0]));
+  let best = null;
+  const tryAt = (dx, dy) => {
+    let inside = 0;
+    for (const [x, y] of zones) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < cfg.w && Y < cfg.h) inside++; }
+    if (!best || inside > best.inside) best = { inside, dx: dx - x0, dy: dy - y0, bx: dx, by: dy, bw, bh, ps };
+  };
+  if (leftFirst) { for (let dx = 0; dx <= cfg.w - bw; dx++) for (let dy = 0; dy <= cfg.h - bh; dy++) tryAt(dx, dy); }
+  else { for (let dy = 0; dy <= cfg.h - bh; dy++) for (let dx = 0; dx <= cfg.w - bw; dx++) tryAt(dx, dy); }
+  return best;
+}
+function shiftedForm(it, best) {
+  const mv = ([x, y]) => [x + best.dx, y + best.dy];
+  const moved = best.ps.map((p, i) => ({ i, type: p.type, rot: p.rot, shape: p.shape.map(mv).sort(cellCmp), zone: p.zone.map(mv) }));
+  const order = moved.slice().sort((a, b) => cellCmp(a.shape[0], b.shape[0]));
+  const inv = []; order.forEach((p, k) => { inv[p.i] = k; });
+  return { ...it, pieces: order.map(({ i, ...p }) => p), pairs: it.pairs.map(([o, q]) => [inv[o], inv[q]]), bx: best.bx, by: best.by, bw: best.bw, bh: best.bh };
+}
+// 처음 보여줄 모양: 4방향 중 구역이 맵 안에 가장 많이 들어오는 것 (동률이면 무회전, 좌상단 우선)
+function baseForm(it, cfg) {
+  const ck = cfg.w + 'x' + cfg.h;
+  if (it._disp && it._disp.ck === ck) return it._disp.v;
+  let best = null, ps = it.pieces;
+  for (let r = 0; r < 4; r++) {
+    const b = bestShift(ps, cfg, false);
+    if (b && (!best || b.inside > best.inside)) best = b;
+    ps = rotPieces(ps);
+  }
+  const v = shiftedForm(it, best);
+  it._disp = { ck, v };
+  return v;
+}
+// 회전 버튼이 돌린 횟수(it._turn, 시계방향 90° 단위)를 반영한 모양.
+// 점유 영역의 긴 변이 min(w,h) 이하면 90°씩, 아니면 180°씩 돈다(canQuarter).
+function displayForm(it, cfg) {
+  const base = baseForm(it, cfg);
+  const canQuarter = Math.max(base.bw, base.bh) <= Math.min(cfg.w, cfg.h);
+  const turn = it._turn || 0;
+  if (!turn) return { v: base, canQuarter };
+  let ps = base.pieces;
+  for (let r = 0; r < turn; r++) ps = rotPieces(ps);
+  return { v: shiftedForm(base, bestShift(ps, cfg, !canQuarter)), canQuarter };
+}
+
+function card(item, idx, cfg, s, best) {
+  const { v: it, canQuarter } = displayForm(item, cfg);
+  const el = document.createElement('div'); el.className = 'card';
+  const showOut = $('opt-out').checked;
+  let view = { x0: 0, y0: 0, x1: cfg.w - 1, y1: cfg.h - 1 };
+  if (showOut) for (const p of it.pieces) for (const [x, y] of p.zone) {
+    view.x0 = Math.min(view.x0, x); view.y0 = Math.min(view.y0, y); view.x1 = Math.max(view.x1, x); view.y1 = Math.max(view.y1, y);
+  }
+  const svg = drawLayout(it.pieces, view, { w: cfg.w, h: cfg.h }, { bbox: [it.bx, it.by, it.bw, it.bh] });
+  if (!$('opt-zone').checked) svg.classList.add('hide-zones');
+  const fig = document.createElement('div'); fig.className = 'fig'; fig.appendChild(svg);
+  const head = document.createElement('div'); head.className = 'head';
+  const rank = document.createElement('span'); rank.className = 'rank'; rank.textContent = `#${idx + 1}`;
+  const turnBtn = document.createElement('button'); turnBtn.type = 'button'; turnBtn.className = 'turn';
+  turnBtn.textContent = '↻';
+  turnBtn.setAttribute('aria-label', canQuarter ? '시계방향 90° 회전' : '180° 회전 (90° 회전하면 맵에 안 들어감)');
+  turnBtn.addEventListener('click', () => {
+    item._turn = ((item._turn || 0) + (canQuarter ? 1 : 2)) % 4;
+    el.replaceWith(card(item, idx, cfg, s, best));
+  });
+  head.append(rank, turnBtn);
+  const nums = document.createElement('div'); nums.className = 'nums';
+  nums.innerHTML = `<span class="w">신속<b>${it.spd}</b></span><span class="f">화상<b>${it.brn}</b></span><span>점유<b>${it.area} <small>(${it.bw}×${it.bh})</small></b></span>`;
+  svg.querySelectorAll('g.piece').forEach((g) => {
+    const i = +g.dataset.i;
+    const on = () => {
+      svg.classList.add('focus');
+      svg.querySelectorAll('.z' + i).forEach((z) => z.classList.add('on'));
+      g.classList.add('on');
+    };
+    const off = () => {
+      svg.classList.remove('focus');
+      svg.querySelectorAll('.on').forEach((e) => e.classList.remove('on'));
+    };
+    g.addEventListener('mouseenter', on); g.addEventListener('mouseleave', off);
+    g.addEventListener('focus', on); g.addEventListener('blur', off);
+    g.setAttribute('tabindex', '0');
+  });
+  el.append(head, fig, nums);
+  return el;
+}
+
+const RULE_TEXT = ['구역에 든 정령 1개당 신속 +10', '구역에 든 정령 1개당 화상 +12', '구역에 든 정령 1개당 신속 +4, 화상 +4'];
+function drawLegend() {
+  const box = $('legend');
+  PIECE_DEFS.forEach((def, t) => {
+    const p = { type: t, shape: def.shape, zone: def.zone, label: '0,0' };
+    const all = [...def.shape, ...def.zone];
+    const view = { x0: Math.min(...all.map((c) => c[0])), y0: Math.min(...all.map((c) => c[1])), x1: Math.max(...all.map((c) => c[0])), y1: Math.max(...all.map((c) => c[1])) };
+    const svg = drawLayout([{ ...p, label: '' }], view, { w: 0, h: 0 });
+    svg.querySelectorAll('.voidbg').forEach((r) => r.setAttribute('class', 'cellbg'));
+    svg.querySelector('.mapedge').remove();
+    const ox = 2 + (0 - view.x0) * CS, oy = 2 + (0 - view.y0) * CS;
+    const t0 = svgEl('text', { x: ox + CS / 2, y: oy + CS / 2 + 3, 'text-anchor': 'middle', class: 'pl' }, svg); t0.textContent = '0,0';
+    const scale = Math.min(1, 150 / (view.x1 - view.x0 + 1) / CS);
+    svg.setAttribute('width', (view.x1 - view.x0 + 1) * CS * scale + 4);
+    svg.setAttribute('height', (view.y1 - view.y0 + 1) * CS * scale + 4);
+    const item = document.createElement('div'); item.className = 'legend-item';
+    const txt = document.createElement('div');
+    txt.innerHTML = `<strong>${def.name}</strong><p class="mono">모양 ${def.shape.map((c) => `(${c})`).join(' ')}</p><p class="mono">구역 ${def.zone.map((c) => `(${c})`).join(' ')}</p><p>${RULE_TEXT[t]}</p>`;
+    item.append(svg, txt);
+    box.appendChild(item);
+  });
+}
+
+$('form').addEventListener('submit', (e) => { e.preventDefault(); start(); });
+$('stop').addEventListener('click', stop);
+$('opt-zone').addEventListener('change', () => { if (!run) renderBoards(); else run.dirty = true; });
+$('opt-out').addEventListener('change', () => { if (!run) renderBoards(); else run.dirty = true; });
+$('in-n').addEventListener('change', () => { page.fill(0); if (!run) renderBoards(); else run.dirty = true; });
+drawLegend();
+clearBoards();
+</script>
+
+</body>
+</html>

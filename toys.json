@@ -1,1 +1,13 @@
-[]
+[
+  {
+    "file": "spirit-placement.html",
+    "title": "정령 배치 시뮬레이터",
+    "emoji": "🧚",
+    "description": "맵 크기와 바람·불 정령, 정령석 개수를 넣으면 신속이 최대인 배치를 모두 찾아 줍니다.",
+    "tags": [
+      "tool",
+      "game"
+    ],
+    "added": "2026-12-07"
+  }
+]
